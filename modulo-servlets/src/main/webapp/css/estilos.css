@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f5fb; color: #1f2333; display: flex; flex-direction: column; min-height: 100vh; }
+a { color: inherit; }
+.barra { display: flex; justify-content: space-between; align-items: center; padding: 14px 6%; background: #1f1b4d; color: #fff; }
+.barra nav a { margin-left: 22px; text-decoration: none; opacity: .85; }
+.barra nav a:hover { opacity: 1; text-decoration: underline; }
+.logo { font-size: 1.5rem; font-weight: 800; text-decoration: none; }
+.logo span, h1 span { color: #ff8a3d; }
+.contenedor { width: 88%; max-width: 1100px; margin: 32px auto; flex: 1; }
+.estrecho { max-width: 560px; }
+.portada { text-align: center; padding: 60px 20px; }
+.portada h1 { font-size: 3.2rem; margin: 4px 0 12px; color: #1f1b4d; }
+.saludo { color: #6b6f85; margin: 0; }
+.buscador { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 24px 0; flex-wrap: wrap; }
+.buscador input { flex: 1; min-width: 220px; max-width: 420px; padding: 11px 14px; border: 1px solid #c9cbe0; border-radius: 8px; font-size: 1rem; }
+button, .boton { padding: 11px 20px; border: none; border-radius: 8px; background: #5a3fd6; color: #fff; font-size: 1rem; cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover { background: #4730b3; }
+.secundario { background: #fff; color: #5a3fd6; border: 1px solid #5a3fd6; }
+.enlace { color: #5a3fd6; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+.tarjeta { position: relative; background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(31,27,77,.08); }
+.tarjeta h3 { margin: 10px 0 6px; }
+.tarjeta p { color: #4b4f63; margin: 6px 0; }
+.categoria { font-size: .78rem; background: #ece8ff; color: #5a3fd6; padding: 3px 10px; border-radius: 20px; }
+.precio strong { color: #1f1b4d; }
+.id { position: absolute; top: 16px; right: 16px; color: #9a9db2; font-size: .85rem; }
+.contador, .vacio { color: #6b6f85; }
+.formulario { display: flex; flex-direction: column; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(31,27,77,.08); }
+.formulario label { font-weight: 600; margin: 12px 0 6px; }
+.formulario input, .formulario textarea, .formulario select { padding: 10px 12px; border: 1px solid #c9cbe0; border-radius: 8px; font: inherit; }
+.acciones { display: flex; gap: 10px; margin-top: 20px; }
+.alerta { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; }
+.alerta ul { margin: 0; padding-left: 18px; }
+.exito { background: #e3f7ea; color: #1d6b3a; }
+.error { background: #fde8e8; color: #9b1c1c; }
+.pie { text-align: center; padding: 18px; color: #6b6f85; font-size: .9rem; }
