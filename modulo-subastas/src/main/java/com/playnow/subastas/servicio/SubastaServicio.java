@@ -3,6 +3,7 @@ package com.playnow.subastas.servicio;
 import com.playnow.subastas.dto.PujaFormulario;
 import com.playnow.subastas.dto.SubastaFormulario;
 import com.playnow.subastas.modelo.EstadoSubasta;
+import com.playnow.subastas.modelo.Notificacion;
 import com.playnow.subastas.modelo.Producto;
 import com.playnow.subastas.modelo.Puja;
 import com.playnow.subastas.modelo.Subasta;
@@ -36,15 +37,37 @@ public class SubastaServicio {
     private final PujaRepositorio pujaRepositorio;
     private final ProductoRepositorio productoRepositorio;
     private final UsuarioRepositorio usuarioRepositorio;
+    private final NotificacionServicio notificacionServicio;
 
     public SubastaServicio(SubastaRepositorio subastaRepositorio,
                            PujaRepositorio pujaRepositorio,
                            ProductoRepositorio productoRepositorio,
-                           UsuarioRepositorio usuarioRepositorio) {
+                           UsuarioRepositorio usuarioRepositorio,
+                           NotificacionServicio notificacionServicio) {
         this.subastaRepositorio = subastaRepositorio;
         this.pujaRepositorio = pujaRepositorio;
         this.productoRepositorio = productoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
+        this.notificacionServicio = notificacionServicio;
+    }
+
+    /** Lista las subastas por estado (activa o finalizada) y nombre del producto. */
+    @Transactional(readOnly = true)
+    public List<Subasta> listar(String estado, String buscar) {
+        if (estado == null || estado.isBlank() || EstadoSubasta.ACTIVA.equalsIgnoreCase(estado)) {
+            return listarActivas(buscar);
+        }
+        if (!EstadoSubasta.FINALIZADA.equalsIgnoreCase(estado)) {
+            throw new ReglaNegocioExcepcion("estado", "El estado debe ser 'activa' o 'finalizada'.");
+        }
+        List<Subasta> finalizadas = listarFinalizadas();
+        if (buscar == null || buscar.isBlank()) {
+            return finalizadas;
+        }
+        String criterio = buscar.trim().toLowerCase(java.util.Locale.ROOT);
+        return finalizadas.stream()
+                .filter(s -> s.getProducto().getNombre().toLowerCase(java.util.Locale.ROOT).contains(criterio))
+                .toList();
     }
 
     /** Lista las subastas activas o las que coinciden con el nombre del producto. */
@@ -128,6 +151,10 @@ public class SubastaServicio {
                     + String.format(java.util.Locale.US, "%,.0f", subasta.getPujaMinima()).replace(',', '.') + ".");
         }
 
+        // Se avisa al usuario que tenia la puja mas alta que lo superaron
+        pujaMasAlta.ifPresent(anterior -> notificacionServicio.crear(anterior.getUsuario(), Notificacion.PUJA_SUPERADA,
+                "Tu puja en " + subasta.getProducto().getNombre() + " fue superada."));
+
         Puja puja = new Puja();
         puja.setSubasta(subasta);
         puja.setUsuario(usuario);
@@ -147,7 +174,11 @@ public class SubastaServicio {
         List<Subasta> vencidas = subastaRepositorio.findByEstadoAndFechaFinBefore(EstadoSubasta.ACTIVA, LocalDateTime.now());
         for (Subasta subasta : vencidas) {
             pujaRepositorio.findFirstBySubastaIdSubastaOrderByMontoDesc(subasta.getIdSubasta())
-                    .ifPresent(puja -> subasta.setGanador(puja.getUsuario()));
+                    .ifPresent(puja -> {
+                        subasta.setGanador(puja.getUsuario());
+                        notificacionServicio.crear(puja.getUsuario(), Notificacion.SUBASTA_GANADA,
+                                "Ganaste la subasta de " + subasta.getProducto().getNombre() + ".");
+                    });
             subasta.setEstado(EstadoSubasta.FINALIZADA);
         }
         subastaRepositorio.saveAll(vencidas);

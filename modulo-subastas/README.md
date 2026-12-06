@@ -1,7 +1,11 @@
-# PlayNow - Módulo de productos y subastas (Spring Boot)
+# PlayNow - Módulo de productos, subastas y API REST (Spring Boot)
 
 Módulo web de PlayNow, plataforma de subastas en línea. Está hecho con el framework
 **Spring Boot** y se conecta a la base de datos **PostgreSQL** `playnow`.
+
+## Servicios web (API REST)
+Además de las páginas web, el proyecto publica 16 servicios web en `/api` (usuarios, autenticación,
+productos, subastas, pujas y notificaciones). La documentación de cada servicio está en **[API.md](API.md)**.
 
 ## Tecnologías
 - Java 17 y Maven
@@ -36,7 +40,9 @@ src/main/java/com/playnow/subastas/
 ├── repositorio/     Interfaces Spring Data JPA
 ├── dto/             Formularios con sus validaciones
 ├── servicio/        Reglas de negocio
-└── controlador/     Controladores web
+├── controlador/     Controladores web (páginas)
+├── api/             Servicios web REST y sus objetos JSON
+└── configuracion/   Cifrado de contraseñas (BCrypt)
 src/main/resources/
 ├── templates/       Vistas Thymeleaf (productos, subastas, fragmentos)
 ├── static/css/      Estilos responsive
@@ -50,9 +56,10 @@ src/main/resources/
    psql -U postgres -c "CREATE DATABASE playnow ENCODING 'UTF8' TEMPLATE template0;"
    psql -U postgres -d playnow -f database/playnow_postgres.sql
    ```
-2. En `src/main/resources/application.properties`, poner la contraseña de PostgreSQL en `spring.datasource.password`.
-3. Abrir la carpeta en Visual Studio Code y ejecutar `PlaynowSubastasApplication.java` (Run).
-4. Entrar a http://localhost:8082
+2. (Opcional, para probar el login) ejecutar `bd/contrasenas_prueba.sql`: deja la contraseña `123456` a los usuarios de prueba.
+3. En `src/main/resources/application.properties`, poner la contraseña de PostgreSQL en `spring.datasource.password`.
+4. Abrir la carpeta en Visual Studio Code y ejecutar `PlaynowSubastasApplication.java` (Run).
+5. Entrar a http://localhost:8082 (páginas) o usar la API en http://localhost:8082/api
 
 ## Estándares de codificación
 Paquetes en minúsculas (`com.playnow.subastas.servicio`), clases en PascalCase (`SubastaServicio`),

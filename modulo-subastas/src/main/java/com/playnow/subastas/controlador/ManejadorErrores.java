@@ -11,7 +11,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 /**
  * Muestra una pagina de error amigable cuando no existe el recurso buscado.
  */
-@ControllerAdvice
+@ControllerAdvice(basePackages = "com.playnow.subastas.controlador")
 public class ManejadorErrores {
 
     @ExceptionHandler(RecursoNoEncontradoExcepcion.class)
