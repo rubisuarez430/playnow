@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera('Subastas')}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('subastas')}"></header>
+
+<main class="contenedor">
+    <section class="portada">
+        <h1>Subastas activas</h1>
+        <p>Encuentra un producto, revisa su precio actual y haz tu puja antes de que cierre.</p>
+        <!-- HU-05: buscador de subastas por nombre del producto (GET) -->
+        <form class="buscador" th:action="@{/subastas}" method="get" role="search">
+            <input type="search" name="buscar" th:value="${buscar}" placeholder="Buscar por nombre del producto" maxlength="100" aria-label="Buscar subasta">
+            <button type="submit" class="boton">Buscar</button>
+            <a th:if="${buscar}" th:href="@{/subastas}" class="enlace">Ver todas</a>
+        </form>
+    </section>
+
+    <div th:replace="~{fragmentos/plantilla :: alertas}"></div>
+
+    <p th:if="${#lists.isEmpty(subastas)}" class="vacio">
+        No hay subastas activas<span th:if="${buscar}" th:text="' para «' + ${buscar} + '»'"></span>.
+    </p>
+
+    <div class="rejilla">
+        <article th:each="s : ${subastas}" class="tarjeta">
+            <img th:src="${s.producto.imagenUrl}" th:alt="${s.producto.nombre}" class="tarjeta-imagen"
+                 onerror="this.onerror=null;this.src='/img/sin-imagen.svg';">
+            <div class="tarjeta-cuerpo">
+                <span th:if="${s.abierta}" class="etiqueta etiqueta-abierta">Abierta</span>
+                <span th:if="${s.programada}" class="etiqueta etiqueta-programada">Programada</span>
+                <span th:unless="${s.abierta or s.programada}" class="etiqueta etiqueta-cerrada">Por finalizar</span>
+                <h2 th:text="${s.producto.nombre}">Producto</h2>
+                <p class="precio">
+                    <small>Precio actual</small>
+                    <strong th:text="'$' + ${#numbers.formatDecimal(s.precioActual, 1, 'POINT', 0, 'COMMA')}">$0</strong>
+                </p>
+                <p class="dato" th:if="${s.programada}">Empieza: <span th:text="${#temporals.format(s.fechaInicio, 'dd/MM/yyyy HH:mm')}"></span></p>
+                <p class="dato">Cierra: <span th:text="${#temporals.format(s.fechaFin, 'dd/MM/yyyy HH:mm')}"></span></p>
+                <a th:href="@{/subastas/{id}(id=${s.idSubasta})}" class="boton boton-bloque">Ver subasta</a>
+            </div>
+        </article>
+    </div>
+
+    <section th:unless="${#lists.isEmpty(finalizadas)}" class="seccion">
+        <h2>Subastas finalizadas</h2>
+        <div class="tabla-responsive">
+            <table class="tabla">
+                <thead>
+                <tr><th>Producto</th><th>Precio final</th><th>Ganador</th><th>Cerró</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${finalizadas}">
+                    <td data-label="Producto"><a th:href="@{/subastas/{id}(id=${f.idSubasta})}" th:text="${f.producto.nombre}"></a></td>
+                    <td data-label="Precio final" th:text="'$' + ${#numbers.formatDecimal(f.precioActual, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td data-label="Ganador" th:text="${f.ganador != null} ? ${f.ganador.nombreCompleto} : 'Sin pujas'"></td>
+                    <td data-label="Cerró" th:text="${#temporals.format(f.fechaFin, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>

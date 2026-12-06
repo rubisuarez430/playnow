@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera('Productos')}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('productos')}"></header>
+
+<main class="contenedor">
+    <div class="encabezado-seccion">
+        <h1>Productos publicados</h1>
+        <a th:href="@{/productos/nuevo}" class="boton boton-acento">+ Publicar producto</a>
+    </div>
+
+    <!-- HU-02: buscador de productos por nombre (GET) -->
+    <form class="buscador buscador-izquierda" th:action="@{/productos}" method="get" role="search">
+        <input type="search" name="buscar" th:value="${buscar}" placeholder="Buscar producto por nombre" maxlength="100" aria-label="Buscar producto">
+        <button type="submit" class="boton">Buscar</button>
+        <a th:if="${buscar}" th:href="@{/productos}" class="enlace">Ver todos</a>
+    </form>
+
+    <div th:replace="~{fragmentos/plantilla :: alertas}"></div>
+
+    <p th:if="${#lists.isEmpty(productos)}" class="vacio">
+        No se encontraron productos<span th:if="${buscar}" th:text="' para «' + ${buscar} + '»'"></span>.
+    </p>
+
+    <div th:unless="${#lists.isEmpty(productos)}" class="tabla-responsive">
+        <table class="tabla">
+            <thead>
+            <tr><th>Producto</th><th>Vendedor</th><th>Precio inicial</th><th>Publicado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${productos}">
+                <td data-label="Producto">
+                    <div class="celda-producto">
+                        <img th:src="${p.imagenUrl}" th:alt="${p.nombre}" onerror="this.onerror=null;this.src='/img/sin-imagen.svg';">
+                        <div>
+                            <strong th:text="${p.nombre}">Producto</strong>
+                            <span th:if="${conSubastaActiva.contains(p.idProducto)}" class="etiqueta etiqueta-abierta">En subasta</span>
+                        </div>
+                    </div>
+                </td>
+                <td data-label="Vendedor" th:text="${p.vendedor.nombreCompleto}"></td>
+                <td data-label="Precio inicial" th:text="'$' + ${#numbers.formatDecimal(p.precioInicial, 1, 'POINT', 0, 'COMMA')}"></td>
+                <td data-label="Publicado" th:text="${#temporals.format(p.fechaPublicacion, 'dd/MM/yyyy')}"></td>
+                <td data-label="Acciones">
+                    <div class="acciones-tabla">
+                        <a th:href="@{/productos/{id}/editar(id=${p.idProducto})}" class="boton boton-pequeno boton-secundario">Editar</a>
+                        <a th:unless="${conSubastaActiva.contains(p.idProducto)}" th:href="@{/subastas/nueva(producto=${p.idProducto})}" class="boton boton-pequeno">Crear subasta</a>
+                        <form th:action="@{/productos/{id}/eliminar(id=${p.idProducto})}" method="post"
+                              onsubmit="return confirm('¿Seguro que desea eliminar este producto?');">
+                            <button type="submit" class="boton boton-pequeno boton-peligro">Eliminar</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>

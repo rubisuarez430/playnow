@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera('No encontrado')}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('')}"></header>
+<main class="contenedor estrecho centrado">
+    <h1>Ups, algo no salió bien</h1>
+    <p th:text="${mensaje}">No se encontró lo que buscabas.</p>
+    <a th:href="@{/subastas}" class="boton">Ir a subastas</a>
+</main>
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>

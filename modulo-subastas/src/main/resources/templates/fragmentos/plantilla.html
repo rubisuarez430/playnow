@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Fragmentos comunes de todas las paginas -->
+<head th:fragment="cabecera(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' | PlayNow'">PlayNow</title>
+    <link rel="stylesheet" th:href="@{/css/estilos.css}">
+</head>
+<body>
+
+<header th:fragment="barra(activo)" class="barra">
+    <div class="barra-contenido">
+        <a class="logo" th:href="@{/}">Play<span>Now</span></a>
+        <input type="checkbox" id="menu-movil" class="menu-check" aria-label="Abrir menú">
+        <label for="menu-movil" class="menu-boton" aria-hidden="true"><span></span><span></span><span></span></label>
+        <nav class="menu">
+            <a th:href="@{/subastas}" th:classappend="${activo == 'subastas'} ? 'activo'">Subastas</a>
+            <a th:href="@{/productos}" th:classappend="${activo == 'productos'} ? 'activo'">Productos</a>
+            <a th:href="@{/productos/nuevo}" class="boton boton-acento">Publicar producto</a>
+        </nav>
+    </div>
+</header>
+
+<div th:fragment="alertas">
+    <p th:if="${exito}" class="alerta alerta-exito" th:text="${exito}">Mensaje de éxito</p>
+    <p th:if="${error}" class="alerta alerta-error" th:text="${error}">Mensaje de error</p>
+</div>
+
+<footer th:fragment="pie" class="pie">
+    <p>PlayNow &middot; Plataforma web de subastas &middot; <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy')}">2026</span></p>
+</footer>
+
+</body>
+</html>

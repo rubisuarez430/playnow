@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera('Crear subasta')}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('productos')}"></header>
+
+<main class="contenedor estrecho">
+    <a th:href="@{/productos}" class="enlace volver">&larr; Volver a productos</a>
+    <h1>Crear subasta</h1>
+
+    <div class="resumen-producto">
+        <img th:src="${producto.imagenUrl}" th:alt="${producto.nombre}" onerror="this.onerror=null;this.src='/img/sin-imagen.svg';">
+        <div>
+            <strong th:text="${producto.nombre}">Producto</strong>
+            <span th:text="'Precio inicial: $' + ${#numbers.formatDecimal(producto.precioInicial, 1, 'POINT', 0, 'COMMA')}"></span>
+            <span th:text="'Vendedor: ' + ${producto.vendedor.nombreCompleto}"></span>
+        </div>
+    </div>
+
+    <!-- HU-04: formulario para crear la subasta (POST) -->
+    <form th:action="@{/subastas}" th:object="${subasta}" method="post" class="formulario" novalidate>
+        <p th:if="${#fields.hasGlobalErrors()}" class="alerta alerta-error" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+        <input type="hidden" th:field="*{idProducto}">
+        <span class="mensaje-error" th:if="${#fields.hasErrors('idProducto')}" th:errors="*{idProducto}"></span>
+
+        <div class="fila-campos">
+            <div>
+                <label for="fechaInicio">Fecha y hora de inicio</label>
+                <input id="fechaInicio" type="datetime-local" th:field="*{fechaInicio}"
+                       th:classappend="${#fields.hasErrors('fechaInicio')} ? 'campo-error'">
+                <span class="mensaje-error" th:if="${#fields.hasErrors('fechaInicio')}" th:errors="*{fechaInicio}"></span>
+            </div>
+            <div>
+                <label for="fechaFin">Fecha y hora de cierre</label>
+                <input id="fechaFin" type="datetime-local" th:field="*{fechaFin}"
+                       th:classappend="${#fields.hasErrors('fechaFin')} ? 'campo-error'">
+                <span class="mensaje-error" th:if="${#fields.hasErrors('fechaFin')}" th:errors="*{fechaFin}"></span>
+            </div>
+        </div>
+
+        <label for="incrementoMinimo">Incremento mínimo por puja (COP)</label>
+        <input id="incrementoMinimo" type="text" inputmode="decimal" th:field="*{incrementoMinimo}"
+               th:classappend="${#fields.hasErrors('incrementoMinimo')} ? 'campo-error'">
+        <span class="mensaje-error" th:if="${#fields.hasErrors('incrementoMinimo')}" th:errors="*{incrementoMinimo}"></span>
+        <small class="ayuda">La subasta debe durar entre 1 hora y 30 días. El incremento va de $1.000 a $10.000.000.</small>
+
+        <div class="acciones">
+            <button type="submit" class="boton boton-acento">Crear subasta</button>
+            <a th:href="@{/productos}" class="boton boton-secundario">Cancelar</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>

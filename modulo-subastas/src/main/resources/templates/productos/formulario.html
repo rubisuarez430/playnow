@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera(${idProducto == null} ? 'Publicar producto' : 'Editar producto')}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('productos')}"></header>
+
+<main class="contenedor estrecho">
+    <a th:href="@{/productos}" class="enlace volver">&larr; Volver a productos</a>
+    <h1 th:text="${idProducto == null} ? 'Publicar producto' : 'Editar producto'">Publicar producto</h1>
+
+    <!-- HU-01 / HU-03: formulario de producto (POST). Las validaciones se hacen en el servidor. -->
+    <form th:action="${idProducto == null} ? @{/productos} : @{/productos/{id}(id=${idProducto})}"
+          th:object="${producto}" method="post" class="formulario" novalidate>
+        <p th:if="${#fields.hasGlobalErrors()}" class="alerta alerta-error" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+
+        <label for="nombre">Nombre del producto</label>
+        <input id="nombre" type="text" th:field="*{nombre}" placeholder="Ej: Bicicleta de montaña"
+               th:classappend="${#fields.hasErrors('nombre')} ? 'campo-error'">
+        <span class="mensaje-error" th:if="${#fields.hasErrors('nombre')}" th:each="m : ${#fields.errors('nombre')}" th:text="${m}"></span>
+
+        <label for="descripcion">Descripción</label>
+        <textarea id="descripcion" rows="4" th:field="*{descripcion}" placeholder="Estado, características, accesorios..."
+                  th:classappend="${#fields.hasErrors('descripcion')} ? 'campo-error'"></textarea>
+        <span class="mensaje-error" th:if="${#fields.hasErrors('descripcion')}" th:each="m : ${#fields.errors('descripcion')}" th:text="${m}"></span>
+
+        <div class="fila-campos">
+            <div>
+                <label for="precioInicial">Precio inicial (COP)</label>
+                <input id="precioInicial" type="text" inputmode="decimal" th:field="*{precioInicial}" placeholder="Ej: 850000"
+                       th:classappend="${#fields.hasErrors('precioInicial')} ? 'campo-error'">
+                <span class="mensaje-error" th:if="${#fields.hasErrors('precioInicial')}" th:each="m : ${#fields.errors('precioInicial')}" th:text="${m}"></span>
+            </div>
+            <div>
+                <label for="idVendedor">Vendedor</label>
+                <select id="idVendedor" th:field="*{idVendedor}" th:classappend="${#fields.hasErrors('idVendedor')} ? 'campo-error'">
+                    <option value="">Seleccione...</option>
+                    <option th:each="v : ${vendedores}" th:value="${v.idUsuario}" th:text="${v.nombreCompleto}"></option>
+                </select>
+                <span class="mensaje-error" th:if="${#fields.hasErrors('idVendedor')}" th:errors="*{idVendedor}"></span>
+            </div>
+        </div>
+
+        <label for="imagenUrl">URL de la imagen</label>
+        <input id="imagenUrl" type="text" th:field="*{imagenUrl}" placeholder="https://..."
+               th:classappend="${#fields.hasErrors('imagenUrl')} ? 'campo-error'">
+        <span class="mensaje-error" th:if="${#fields.hasErrors('imagenUrl')}" th:each="m : ${#fields.errors('imagenUrl')}" th:text="${m}"></span>
+
+        <div class="acciones">
+            <button type="submit" class="boton boton-acento" th:text="${idProducto == null} ? 'Publicar' : 'Guardar cambios'">Publicar</button>
+            <a th:href="@{/productos}" class="boton boton-secundario">Cancelar</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>

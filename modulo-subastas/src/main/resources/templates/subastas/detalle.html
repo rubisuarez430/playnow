@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera(${subasta.producto.nombre})}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('subastas')}"></header>
+
+<main class="contenedor">
+    <a th:href="@{/subastas}" class="enlace volver">&larr; Volver a subastas</a>
+    <div th:replace="~{fragmentos/plantilla :: alertas}"></div>
+
+    <section class="detalle">
+        <div class="detalle-imagen">
+            <img th:src="${subasta.producto.imagenUrl}" th:alt="${subasta.producto.nombre}"
+                 onerror="this.onerror=null;this.src='/img/sin-imagen.svg';">
+        </div>
+
+        <div class="detalle-info">
+            <span th:if="${subasta.abierta}" class="etiqueta etiqueta-abierta">Abierta</span>
+            <span th:if="${subasta.programada}" class="etiqueta etiqueta-programada">Programada</span>
+            <span th:if="${subasta.estado == 'finalizada'}" class="etiqueta etiqueta-cerrada">Finalizada</span>
+            <h1 th:text="${subasta.producto.nombre}">Producto</h1>
+            <p th:text="${subasta.producto.descripcion}">Descripción</p>
+
+            <dl class="datos">
+                <dt>Vendedor</dt><dd th:text="${subasta.producto.vendedor.nombreCompleto}"></dd>
+                <dt>Precio inicial</dt><dd th:text="'$' + ${#numbers.formatDecimal(subasta.producto.precioInicial, 1, 'POINT', 0, 'COMMA')}"></dd>
+                <dt>Incremento mínimo</dt><dd th:text="'$' + ${#numbers.formatDecimal(subasta.incrementoMinimo, 1, 'POINT', 0, 'COMMA')}"></dd>
+                <dt>Inicio</dt><dd th:text="${#temporals.format(subasta.fechaInicio, 'dd/MM/yyyy HH:mm')}"></dd>
+                <dt>Cierre</dt><dd th:text="${#temporals.format(subasta.fechaFin, 'dd/MM/yyyy HH:mm')}"></dd>
+                <dt th:if="${subasta.ganador != null}">Ganador</dt><dd th:if="${subasta.ganador != null}" th:text="${subasta.ganador.nombreCompleto}"></dd>
+            </dl>
+
+            <div class="caja-precio">
+                <small>Precio actual</small>
+                <strong th:text="'$' + ${#numbers.formatDecimal(subasta.precioActual, 1, 'POINT', 0, 'COMMA')}">$0</strong>
+                <small th:if="${subasta.abierta}" th:text="'Puja mínima: $' + ${#numbers.formatDecimal(subasta.pujaMinima, 1, 'POINT', 0, 'COMMA')}"></small>
+            </div>
+
+            <!-- HU-06: formulario para pujar (POST) -->
+            <form th:if="${subasta.abierta}" th:action="@{/subastas/{id}/pujas(id=${subasta.idSubasta})}"
+                  th:object="${puja}" method="post" class="formulario formulario-puja" novalidate>
+                <h2>Hacer una puja</h2>
+                <p th:if="${#fields.hasGlobalErrors()}" class="alerta alerta-error" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+
+                <label for="idUsuario">Usuario</label>
+                <select id="idUsuario" th:field="*{idUsuario}" th:classappend="${#fields.hasErrors('idUsuario')} ? 'campo-error'">
+                    <option value="">Seleccione...</option>
+                    <option th:each="c : ${clientes}" th:value="${c.idUsuario}" th:text="${c.nombreCompleto}"></option>
+                </select>
+                <span class="mensaje-error" th:if="${#fields.hasErrors('idUsuario')}" th:errors="*{idUsuario}"></span>
+
+                <label for="monto">Monto (COP)</label>
+                <input id="monto" type="text" inputmode="decimal" th:field="*{monto}" placeholder="Ej: 900000"
+                       th:classappend="${#fields.hasErrors('monto')} ? 'campo-error'">
+                <span class="mensaje-error" th:if="${#fields.hasErrors('monto')}" th:errors="*{monto}"></span>
+
+                <button type="submit" class="boton boton-acento">Pujar</button>
+            </form>
+            <p th:if="${subasta.programada}" class="alerta alerta-info">La subasta aún no ha comenzado. Podrás pujar desde la fecha de inicio.</p>
+        </div>
+    </section>
+
+    <section class="seccion">
+        <h2>Historial de pujas</h2>
+        <p th:if="${#lists.isEmpty(pujas)}" class="vacio">Todavía no hay pujas en esta subasta.</p>
+        <div th:unless="${#lists.isEmpty(pujas)}" class="tabla-responsive">
+            <table class="tabla">
+                <thead><tr><th>#</th><th>Usuario</th><th>Monto</th><th>Fecha y hora</th></tr></thead>
+                <tbody>
+                <tr th:each="p, i : ${pujas}" th:classappend="${i.first} ? 'fila-destacada'">
+                    <td data-label="#" th:text="${i.count}"></td>
+                    <td data-label="Usuario" th:text="${p.usuario.nombreCompleto}"></td>
+                    <td data-label="Monto" th:text="'$' + ${#numbers.formatDecimal(p.monto, 1, 'POINT', 0, 'COMMA')}"></td>
+                    <td data-label="Fecha y hora" th:text="${#temporals.format(p.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>

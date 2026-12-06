@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/plantilla :: cabecera('Error')}"></head>
+<body>
+<header th:replace="~{fragmentos/plantilla :: barra('')}"></header>
+<main class="contenedor estrecho centrado">
+    <h1 th:text="'Error ' + ${status}">Error</h1>
+    <p th:text="${status == 404} ? 'La página que buscas no existe.' : 'Ocurrió un problema al procesar la solicitud.'"></p>
+    <a th:href="@{/subastas}" class="boton">Ir a subastas</a>
+</main>
+<footer th:replace="~{fragmentos/plantilla :: pie}"></footer>
+</body>
+</html>
