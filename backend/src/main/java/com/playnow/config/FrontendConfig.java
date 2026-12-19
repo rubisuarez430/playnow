@@ -13,7 +13,9 @@ import java.io.IOException;
 /**
  * Serves the React build (packaged in static/app) under /app/.
  * Any path that is not a file (e.g. /app/auctions/3) returns index.html,
- * so React Router can render the matching screen.
+ * so React Router can render the matching screen. The root /app/ is
+ * forwarded to index.html explicitly, because Spring does not pass an
+ * empty resource path to the resolver.
  */
 @Configuration
 public class FrontendConfig implements WebMvcConfigurer {
@@ -45,5 +47,6 @@ public class FrontendConfig implements WebMvcConfigurer {
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addRedirectViewController("/", "/app/");
         registry.addRedirectViewController("/app", "/app/");
+        registry.addViewController("/app/").setViewName("forward:/app/index.html");
     }
 }
