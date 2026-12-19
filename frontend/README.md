@@ -2,19 +2,22 @@
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173/app/ (expects the API on http://localhost:8082)
+npm run build    # production build in dist/
 ```
 
-## Estructura de `src/`
+## `src/` structure
 
-| Carpeta | Contenido |
+| Folder | Content |
 |---|---|
-| `componentes/` | Componentes reutilizables (TarjetaSubasta, Temporizador, FormularioPuja, RutaProtegida...) |
-| `paginas/` | Una página por pantalla (Inicio, Login, Dashboard, PanelAdmin...) |
-| `contexto/` | Contextos de datos, sesión (AuthProvider) y avisos |
-| `hooks/` | Hook personalizado `useTemporizador` |
-| `datos/` | Datos de demostración y almacenamiento local |
-| `utilidades/` | Funciones de formato |
-| `estilos/` | Hoja de estilos |
+| `api/` | HTTP client for the REST API (`client.js`) |
+| `components/` | Reusable components (AuctionCard, Timer, BidForm, ProtectedRoute...) |
+| `pages/` | One page per screen (Home, Login, Dashboard, AdminPanel...) |
+| `context/` | Data, session (AuthProvider) and toast contexts |
+| `hooks/` | Custom hook `useCountdown` |
+| `data/` | API response mappers, categories and session storage |
+| `utils/` | Formatting helpers |
+| `styles/` | Stylesheet |
 
-Mientras se conecta la API del back-end, los datos se guardan en el navegador (localStorage).
+The code is written in English; the user interface text is in Spanish.
+In production the build is packaged inside the Spring Boot JAR and served under `/app/`.

@@ -1,9 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import './estilos/estilos.css';
+import './styles/styles.css';
 
-// Punto de entrada: monta la aplicación en el elemento #root
+// Entry point: mounts the application in the #root element
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

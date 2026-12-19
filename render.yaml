@@ -1,0 +1,18 @@
+# PlayNow deployment on Render (Blueprint).
+# A single web service: the Docker image contains the front-end (/app/)
+# and the REST API (/api/). The PostgreSQL database is hosted on Neon;
+# its connection data goes in DB_URL, DB_USER and DB_PASSWORD (set in Render, never in Git).
+services:
+  - type: web
+    name: playnow
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

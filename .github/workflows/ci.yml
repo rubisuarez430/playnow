@@ -1,0 +1,91 @@
+# PlayNow continuous integration: builds the front-end and the back-end (the JAR includes the
+# front-end), runs the unit tests and stores the build artifacts. A tag v* publishes a release.
+name: PlayNow CI
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  frontend:
+    name: Front-end (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Production build
+        run: npm run build
+      - name: Upload dist folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: playnow-frontend-dist
+          path: frontend/dist/
+
+  backend:
+    name: Back-end (Spring Boot) with the front-end included
+    needs: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download compiled front-end
+        uses: actions/download-artifact@v4
+        with:
+          name: playnow-frontend-dist
+          path: backend/src/main/resources/static/app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build and run unit tests
+        run: mvn -B package
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: playnow-backend-jar
+          path: backend/target/playnow-backend.jar
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: backend/target/surefire-reports/
+
+  release:
+    name: Publish release with build artifacts
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ backend, frontend ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Zip the front-end
+        run: cd artifacts/playnow-frontend-dist && zip -r ../playnow-frontend-dist.zip .
+      - name: Zip the test reports
+        run: cd artifacts/test-reports && zip -r ../test-reports.zip .
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: PlayNow ${{ github.ref_name }}
+          body: PlayNow build artifacts (back-end JAR with the front-end included, front-end dist and unit test reports).
+          files: |
+            artifacts/playnow-backend-jar/playnow-backend.jar
+            artifacts/playnow-frontend-dist.zip
+            artifacts/test-reports.zip

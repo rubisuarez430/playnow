@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Front-end de PlayNow, plataforma web de subastas en linea (React + Vite)",
+  "description": "PlayNow front-end, an online auction web platform (React + Vite)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

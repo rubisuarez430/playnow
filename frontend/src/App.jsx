@@ -1,70 +1,70 @@
 /* =========================================================
-   PlayNow - Componente principal y rutas de la aplicación
+   PlayNow - Root component and application routes
    ========================================================= */
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './contexto/AuthContext';
-import { AvisosProvider } from './contexto/AvisosContext';
-import { DatosProvider } from './contexto/DatosContext';
-import Avisos from './componentes/Avisos';
-import BarraNavegacion from './componentes/BarraNavegacion';
-import PiePagina from './componentes/PiePagina';
-import RutaProtegida from './componentes/RutaProtegida';
-import CrearSubasta from './paginas/CrearSubasta';
-import Dashboard from './paginas/Dashboard';
-import DetalleSubasta from './paginas/DetalleSubasta';
-import Error403 from './paginas/Error403';
-import Error404 from './paginas/Error404';
-import Historial from './paginas/Historial';
-import Inicio from './paginas/Inicio';
-import ListaSubastas from './paginas/ListaSubastas';
-import Login from './paginas/Login';
-import Notificaciones from './paginas/Notificaciones';
-import PanelAdmin from './paginas/PanelAdmin';
-import Perfil from './paginas/Perfil';
-import PublicarProducto from './paginas/PublicarProducto';
-import Registro from './paginas/Registro';
+import { AuthProvider } from './context/AuthContext';
+import { DataProvider } from './context/DataContext';
+import { ToastProvider } from './context/ToastContext';
+import Footer from './components/Footer';
+import Navbar from './components/Navbar';
+import ProtectedRoute from './components/ProtectedRoute';
+import Toasts from './components/Toasts';
+import AdminPanel from './pages/AdminPanel';
+import AuctionDetail from './pages/AuctionDetail';
+import AuctionList from './pages/AuctionList';
+import CreateAuction from './pages/CreateAuction';
+import Dashboard from './pages/Dashboard';
+import Forbidden from './pages/Forbidden';
+import History from './pages/History';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import NotFound from './pages/NotFound';
+import Notifications from './pages/Notifications';
+import Profile from './pages/Profile';
+import PublishProduct from './pages/PublishProduct';
+import Register from './pages/Register';
 
-/** Envuelve una página para que solo la vea el rol indicado */
-const soloCliente = pagina => <RutaProtegida rol="cliente">{pagina}</RutaProtegida>;
+/** Wraps a page so that only clients can see it */
+const clientOnly = page => <ProtectedRoute role="client">{page}</ProtectedRoute>;
 
 export default function App() {
   return (
-    <DatosProvider>
+    <DataProvider>
       <AuthProvider>
-        <AvisosProvider>
-          <BrowserRouter>
-            <BarraNavegacion />
-            <main className="contenedor">
+        <ToastProvider>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
+            <Navbar />
+            <main className="container">
               <Routes>
-                {/* Rutas públicas */}
-                <Route path="/" element={<Inicio />} />
-                <Route path="/subastas" element={<ListaSubastas />} />
-                <Route path="/subasta/:id" element={<DetalleSubasta />} />
+                {/* Public routes */}
+                <Route path="/" element={<Home />} />
+                <Route path="/auctions" element={<AuctionList />} />
+                <Route path="/auctions/:id" element={<AuctionDetail />} />
                 <Route path="/login" element={<Login />} />
-                <Route path="/registro" element={<Registro />} />
+                <Route path="/register" element={<Register />} />
 
-                {/* Rutas del cliente */}
-                <Route path="/dashboard" element={soloCliente(<Dashboard />)} />
-                <Route path="/publicar" element={soloCliente(<PublicarProducto />)} />
-                <Route path="/crear-subasta" element={soloCliente(<CrearSubasta />)} />
-                <Route path="/historial" element={soloCliente(<Historial />)} />
-                <Route path="/notificaciones" element={soloCliente(<Notificaciones />)} />
+                {/* Client routes */}
+                <Route path="/dashboard" element={clientOnly(<Dashboard />)} />
+                <Route path="/publish" element={clientOnly(<PublishProduct />)} />
+                <Route path="/create-auction" element={clientOnly(<CreateAuction />)} />
+                <Route path="/history" element={clientOnly(<History />)} />
+                <Route path="/notifications" element={clientOnly(<Notifications />)} />
 
-                {/* Rutas para cualquier usuario con sesión */}
-                <Route path="/perfil" element={<RutaProtegida><Perfil /></RutaProtegida>} />
+                {/* Any logged-in user */}
+                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
-                {/* Ruta del administrador */}
-                <Route path="/admin" element={<RutaProtegida rol="admin"><PanelAdmin /></RutaProtegida>} />
+                {/* Administrator route */}
+                <Route path="/admin" element={<ProtectedRoute role="admin"><AdminPanel /></ProtectedRoute>} />
 
-                <Route path="/403" element={<Error403 />} />
-                <Route path="*" element={<Error404 />} />
+                <Route path="/403" element={<Forbidden />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </main>
-            <PiePagina />
-            <Avisos />
+            <Footer />
+            <Toasts />
           </BrowserRouter>
-        </AvisosProvider>
+        </ToastProvider>
       </AuthProvider>
-    </DatosProvider>
+    </DataProvider>
   );
 }
