@@ -31,7 +31,7 @@ public class SubastaApi {
         this.subastaServicio = subastaServicio;
     }
 
-    /** GET /api/subastas?estado=activa|finalizada&buscar= - lista subastas. */
+    /** GET /api/subastas?estado=activa|finalizada|todas&buscar= - lista subastas. */
     @GetMapping
     public List<SubastaRespuesta> listar(@RequestParam(required = false) String estado,
                                          @RequestParam(required = false) String buscar) {
@@ -63,5 +63,11 @@ public class SubastaApi {
     @ResponseStatus(HttpStatus.CREATED)
     public PujaRespuesta pujar(@PathVariable Integer id, @Valid @RequestBody PujaFormulario solicitud) {
         return PujaRespuesta.desde(subastaServicio.pujar(id, solicitud));
+    }
+
+    /** POST /api/subastas/{id}/cerrar - el administrador cierra la subasta y se declara el ganador. */
+    @PostMapping("/{id}/cerrar")
+    public SubastaRespuesta cerrar(@PathVariable Integer id) {
+        return SubastaRespuesta.desde(subastaServicio.cerrarAhora(id));
     }
 }

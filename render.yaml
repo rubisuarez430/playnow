@@ -1,0 +1,18 @@
+# Despliegue de PlayNow en Render (Blueprint).
+# Un solo servicio web: la imagen Docker incluye el front-end (en /app/)
+# y la API REST (en /api/). La base de datos PostgreSQL esta en Neon y
+# sus datos se escriben en DB_URL, DB_USUARIO y DB_CONTRASENA.
+services:
+  - type: web
+    name: playnow
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/salud
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USUARIO
+        sync: false
+      - key: DB_CONTRASENA
+        sync: false

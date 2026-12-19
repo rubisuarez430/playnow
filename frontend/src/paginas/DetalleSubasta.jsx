@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../contexto/AuthContext';
 import { useDatos } from '../contexto/DatosContext';
 import { useAvisos } from '../contexto/AvisosContext';
-import { siguienteId } from '../datos/almacen';
 import { NOMBRES_CATEGORIA } from '../datos/datosIniciales';
 import { fechaCorta, moneda, nombreCompleto } from '../utilidades/formato';
 import CuentaRegresiva from '../componentes/CuentaRegresiva';
@@ -17,7 +16,7 @@ import Error404 from './Error404';
 /** Detalle de una subasta: producto, cuenta regresiva, pujas (RF06, RF07) */
 export default function DetalleSubasta() {
   const { id } = useParams();
-  const { datos, actualizar } = useDatos();
+  const { datos, acciones } = useDatos();
   const { usuario } = useAuth();
   const { aviso } = useAvisos();
   const [confirmarCierre, setConfirmarCierre] = useState(false);
@@ -28,30 +27,25 @@ export default function DetalleSubasta() {
   const vendedor = datos.usuarios.find(u => u.id === producto.idVendedor);
   const pujas = datos.pujas.filter(p => p.idSubasta === subasta.id).sort((a, b) => b.monto - a.monto);
 
-  /** Registra la puja y avisa al vendedor y a quien tenía la puja más alta (RF08) */
-  const registrarPuja = monto => {
-    const anterior = pujas[0];
-    actualizar(d => {
-      const notificaciones = [...d.notificaciones];
-      const notificar = (idUsuario, tipo, mensaje) =>
-        notificaciones.push({ id: siguienteId(notificaciones), idUsuario, tipo, mensaje, fecha: Date.now(), leida: false });
-      if (anterior && anterior.idUsuario !== usuario.id) notificar(anterior.idUsuario, 'Puja superada', `Tu puja en "${producto.nombre}" fue superada.`);
-      notificar(producto.idVendedor, 'Nueva puja', `Recibiste una puja de ${moneda(monto)} en "${producto.nombre}".`);
-      return {
-        ...d,
-        pujas: [...d.pujas, { id: siguienteId(d.pujas), idSubasta: subasta.id, idUsuario: usuario.id, monto, fecha: Date.now() }],
-        subastas: d.subastas.map(s => (s.id === subasta.id ? { ...s, precioActual: monto } : s)),
-        notificaciones
-      };
-    });
-    aviso(`¡Puja de ${moneda(monto)} registrada!`, 'exito');
+  /** Envía la puja a la API; la API valida el monto y avisa al vendedor y al superado (RF07, RF08) */
+  const registrarPuja = async monto => {
+    try {
+      await acciones.pujar(subasta.id, usuario.id, monto);
+      aviso(`¡Puja de ${moneda(monto)} registrada!`, 'exito');
+    } catch (e) {
+      aviso(e.message, 'error');
+    }
   };
 
   /** El administrador cierra la subasta antes de tiempo (RF12) */
-  const cerrarSubasta = () => {
-    actualizar(d => ({ ...d, subastas: d.subastas.map(s => (s.id === subasta.id ? { ...s, fin: Date.now() - 1 } : s)) }));
+  const cerrarSubasta = async () => {
     setConfirmarCierre(false);
-    aviso('Subasta cerrada y ganador declarado.', 'exito');
+    try {
+      await acciones.cerrarSubasta(subasta.id);
+      aviso('Subasta cerrada y ganador declarado.', 'exito');
+    } catch (e) {
+      aviso(e.message, 'error');
+    }
   };
 
   let panel;

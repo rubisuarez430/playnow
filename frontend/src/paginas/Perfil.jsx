@@ -7,16 +7,20 @@ import { nombreCompleto } from '../utilidades/formato';
 /** Datos del usuario conectado y formulario para editarlos */
 export default function Perfil() {
   const { usuario } = useAuth();
-  const { actualizar } = useDatos();
+  const { acciones } = useDatos();
   const { aviso } = useAvisos();
   const [nombres, setNombres] = useState(usuario.nombres);
   const [apellidos, setApellidos] = useState(usuario.apellidos);
 
-  const manejarEnvio = evento => {
+  const manejarEnvio = async evento => {
     evento.preventDefault();
     if (!nombres.trim() || !apellidos.trim()) return aviso('Los nombres y apellidos son obligatorios.', 'error');
-    actualizar(d => ({ ...d, usuarios: d.usuarios.map(u => (u.id === usuario.id ? { ...u, nombres: nombres.trim(), apellidos: apellidos.trim() } : u)) }));
-    aviso('Datos actualizados.', 'exito');
+    try {
+      await acciones.actualizarUsuario(usuario.id, { nombres: nombres.trim(), apellidos: apellidos.trim() });
+      aviso('Datos actualizados.', 'exito');
+    } catch (e) {
+      aviso(e.message, 'error');
+    }
   };
 
   return (

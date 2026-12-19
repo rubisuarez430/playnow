@@ -13,6 +13,8 @@ public interface SubastaRepositorio extends JpaRepository<Subasta, Integer> {
 
     List<Subasta> findByEstadoOrderByFechaFinAsc(String estado);
 
+    List<Subasta> findAllByOrderByIdSubastaAsc();
+
     List<Subasta> findByEstadoAndProductoNombreContainingIgnoreCaseOrderByFechaFinAsc(String estado, String nombre);
 
     /** Subastas activas cuya fecha de cierre ya paso (se deben finalizar). */

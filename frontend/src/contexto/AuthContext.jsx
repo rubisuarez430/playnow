@@ -1,44 +1,42 @@
 /* =========================================================
-   Contexto de autenticación: usuario conectado y su rol
+   Contexto de autenticación: usuario conectado y su rol.
+   El registro y el inicio de sesión se validan en la API.
    ========================================================= */
-import { createContext, useContext, useState } from 'react';
-import { guardarSesion, leerSesion, siguienteId } from '../datos/almacen';
+import { createContext, useContext } from 'react';
+import { api } from '../api/cliente';
+import { mapearUsuario } from '../datos/mapeo';
 import { useDatos } from './DatosContext';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const { datos, actualizar } = useDatos();
-  const [idUsuario, setIdUsuario] = useState(() => leerSesion()?.idUsuario ?? null);
+  const { datos, idSesion, abrirSesion } = useDatos();
+  const usuario = datos.usuarios.find(u => u.id === idSesion) || null;
 
-  const usuario = datos.usuarios.find(u => u.id === idUsuario) || null;
-
-  /** Valida correo y contraseña; devuelve { error } o { usuario } si todo salió bien */
-  const iniciarSesion = (correo, contrasena) => {
-    const encontrado = datos.usuarios.find(u => u.correo.toLowerCase() === correo.trim().toLowerCase());
-    if (!encontrado || encontrado.contrasena !== contrasena) return { error: 'Correo o contraseña incorrectos.' };
-    if (encontrado.bloqueado) return { error: 'Tu cuenta está bloqueada por el administrador.' };
-    setIdUsuario(encontrado.id);
-    guardarSesion(encontrado.id);
-    return { usuario: encontrado };
-  };
-
-  /** Registra un cliente nuevo (RF01) validando que el correo no exista (RF03) */
-  const registrar = nuevo => {
-    if (datos.usuarios.some(u => u.correo.toLowerCase() === nuevo.correo.toLowerCase())) {
-      return 'Ya existe una cuenta con ese correo.';
+  /** Valida correo y contraseña en la API; devuelve { error } o { usuario } */
+  const iniciarSesion = async (correo, contrasena) => {
+    try {
+      const respuesta = await api.login(correo.trim(), contrasena);
+      const conectado = mapearUsuario(respuesta.usuario);
+      await abrirSesion(conectado.id);
+      return { usuario: conectado };
+    } catch (e) {
+      return { error: e.message };
     }
-    const id = siguienteId(datos.usuarios);
-    actualizar(d => ({ ...d, usuarios: [...d.usuarios, { ...nuevo, id, rol: 'cliente', bloqueado: false }] }));
-    setIdUsuario(id);
-    guardarSesion(id);
-    return null;
   };
 
-  const cerrarSesion = () => {
-    setIdUsuario(null);
-    guardarSesion(null);
+  /** Registra un cliente nuevo (RF01); la API valida que el correo no exista (RF03) */
+  const registrar = async nuevo => {
+    try {
+      const creado = await api.registrar(nuevo);
+      await abrirSesion(creado.idUsuario);
+      return null;
+    } catch (e) {
+      return e.message;
+    }
   };
+
+  const cerrarSesion = () => { abrirSesion(null); };
 
   return (
     <AuthContext.Provider value={{ usuario, iniciarSesion, registrar, cerrarSesion }}>

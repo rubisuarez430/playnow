@@ -33,10 +33,15 @@ public class ProductoFormulario {
     @Digits(integer = 8, fraction = 2, message = "El precio puede tener máximo 8 cifras enteras y 2 decimales.")
     private BigDecimal precioInicial;
 
-    @NotBlank(message = "La URL de la imagen es obligatoria.")
+    /** Opcional: si no se envia, se usa una imagen por defecto. */
     @Size(max = 255, message = "La URL no puede superar 255 caracteres.")
-    @Pattern(regexp = "^https?://\\S+$", message = "La URL debe empezar por http:// o https:// y no tener espacios.")
+    @Pattern(regexp = "^(https?://\\S+)?$", message = "La URL debe empezar por http:// o https:// y no tener espacios.")
     private String imagenUrl;
+
+    /** Opcional: si no se envia, el producto queda en la categoria "otros". */
+    @Pattern(regexp = "^(deportes|tecnologia|coleccion|hogar|moda|arte|otros)?$",
+            message = "La categoría debe ser deportes, tecnologia, coleccion, hogar, moda, arte u otros.")
+    private String categoria;
 
     @NotNull(message = "Seleccione el vendedor.")
     private Integer idVendedor;
@@ -48,6 +53,7 @@ public class ProductoFormulario {
         formulario.setDescripcion(producto.getDescripcion());
         formulario.setPrecioInicial(producto.getPrecioInicial());
         formulario.setImagenUrl(producto.getImagenUrl());
+        formulario.setCategoria(producto.getCategoria());
         formulario.setIdVendedor(producto.getVendedor().getIdUsuario());
         return formulario;
     }
@@ -82,6 +88,14 @@ public class ProductoFormulario {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
     }
 
     public Integer getIdVendedor() {

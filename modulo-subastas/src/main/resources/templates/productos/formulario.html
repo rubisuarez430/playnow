@@ -40,7 +40,19 @@
             </div>
         </div>
 
-        <label for="imagenUrl">URL de la imagen</label>
+        <label for="categoria">Categoría</label>
+        <select id="categoria" th:field="*{categoria}" th:classappend="${#fields.hasErrors('categoria')} ? 'campo-error'">
+            <option value="">Otros</option>
+            <option value="deportes">Deportes</option>
+            <option value="tecnologia">Tecnología</option>
+            <option value="coleccion">Colección</option>
+            <option value="hogar">Hogar</option>
+            <option value="moda">Moda</option>
+            <option value="arte">Arte</option>
+        </select>
+        <span class="mensaje-error" th:if="${#fields.hasErrors('categoria')}" th:errors="*{categoria}"></span>
+
+        <label for="imagenUrl">URL de la imagen (opcional)</label>
         <input id="imagenUrl" type="text" th:field="*{imagenUrl}" placeholder="https://..."
                th:classappend="${#fields.hasErrors('imagenUrl')} ? 'campo-error'">
         <span class="mensaje-error" th:if="${#fields.hasErrors('imagenUrl')}" th:each="m : ${#fields.errors('imagenUrl')}" th:text="${m}"></span>

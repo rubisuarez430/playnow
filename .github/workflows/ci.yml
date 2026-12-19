@@ -1,0 +1,88 @@
+# Integracion continua de PlayNow: compila el front-end y el back-end (el JAR incluye el front-end),
+# ejecuta las pruebas unitarias y guarda los archivos compilados.
+name: CI PlayNow
+
+on:
+  push:
+    branches: [ main, feature/integration ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backend:
+    name: Back-end (Spring Boot) con el front-end incluido
+    needs: frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modulo-subastas
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traer el front-end compilado
+        uses: actions/download-artifact@v4
+        with:
+          name: playnow-frontend-dist
+          path: modulo-subastas/src/main/resources/static/app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Compilar y ejecutar pruebas unitarias
+        run: mvn -B package
+      - name: Guardar el JAR compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: playnow-backend-jar
+          path: modulo-subastas/target/playnow-backend.jar
+      - name: Guardar los reportes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-pruebas
+          path: modulo-subastas/target/surefire-reports/
+
+  frontend:
+    name: Front-end (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Compilar para produccion
+        run: npm run build
+      - name: Guardar la carpeta dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: playnow-frontend-dist
+          path: frontend/dist/
+
+  publicar-version:
+    name: Publicar version con los compilados
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ backend, frontend ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: compilados
+      - name: Empaquetar el front-end
+        run: cd compilados/playnow-frontend-dist && zip -r ../playnow-frontend-dist.zip .
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: PlayNow ${{ github.ref_name }}
+          body: Archivos compilados de PlayNow (back-end JAR y front-end dist).
+          files: |
+            compilados/playnow-backend-jar/playnow-backend.jar
+            compilados/playnow-frontend-dist.zip

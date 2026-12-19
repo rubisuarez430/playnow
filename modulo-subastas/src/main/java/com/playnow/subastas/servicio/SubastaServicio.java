@@ -32,6 +32,7 @@ public class SubastaServicio {
     private static final Duration DURACION_MINIMA = Duration.ofHours(1);
     private static final Duration DURACION_MAXIMA = Duration.ofDays(30);
     private static final String ROL_CLIENTE = "cliente";
+    private static final String ESTADO_TODAS = "todas";
 
     private final SubastaRepositorio subastaRepositorio;
     private final PujaRepositorio pujaRepositorio;
@@ -57,8 +58,11 @@ public class SubastaServicio {
         if (estado == null || estado.isBlank() || EstadoSubasta.ACTIVA.equalsIgnoreCase(estado)) {
             return listarActivas(buscar);
         }
+        if (ESTADO_TODAS.equalsIgnoreCase(estado)) {
+            return subastaRepositorio.findAllByOrderByIdSubastaAsc();
+        }
         if (!EstadoSubasta.FINALIZADA.equalsIgnoreCase(estado)) {
-            throw new ReglaNegocioExcepcion("estado", "El estado debe ser 'activa' o 'finalizada'.");
+            throw new ReglaNegocioExcepcion("estado", "El estado debe ser 'activa', 'finalizada' o 'todas'.");
         }
         List<Subasta> finalizadas = listarFinalizadas();
         if (buscar == null || buscar.isBlank()) {
@@ -147,13 +151,16 @@ public class SubastaServicio {
             throw new ReglaNegocioExcepcion("idUsuario", "Este usuario ya tiene la puja más alta.");
         }
         if (formulario.getMonto().compareTo(subasta.getPujaMinima()) < 0) {
-            throw new ReglaNegocioExcepcion("monto", "La puja debe ser igual o mayor a $"
-                    + String.format(java.util.Locale.US, "%,.0f", subasta.getPujaMinima()).replace(',', '.') + ".");
+            throw new ReglaNegocioExcepcion("monto", "La puja debe ser igual o mayor a "
+                    + formatearPesos(subasta.getPujaMinima()) + ".");
         }
 
-        // Se avisa al usuario que tenia la puja mas alta que lo superaron
+        // Se avisa al usuario que tenia la puja mas alta que lo superaron, y al vendedor
+        String nombreProducto = subasta.getProducto().getNombre();
         pujaMasAlta.ifPresent(anterior -> notificacionServicio.crear(anterior.getUsuario(), Notificacion.PUJA_SUPERADA,
-                "Tu puja en " + subasta.getProducto().getNombre() + " fue superada."));
+                "Tu puja en \"" + nombreProducto + "\" fue superada."));
+        notificacionServicio.crear(subasta.getProducto().getVendedor(), Notificacion.NUEVA_PUJA,
+                "Recibiste una puja de " + formatearPesos(formulario.getMonto()) + " en \"" + nombreProducto + "\".");
 
         Puja puja = new Puja();
         puja.setSubasta(subasta);
@@ -172,16 +179,50 @@ public class SubastaServicio {
     @Transactional
     public void finalizarSubastasVencidas() {
         List<Subasta> vencidas = subastaRepositorio.findByEstadoAndFechaFinBefore(EstadoSubasta.ACTIVA, LocalDateTime.now());
-        for (Subasta subasta : vencidas) {
-            pujaRepositorio.findFirstBySubastaIdSubastaOrderByMontoDesc(subasta.getIdSubasta())
-                    .ifPresent(puja -> {
-                        subasta.setGanador(puja.getUsuario());
-                        notificacionServicio.crear(puja.getUsuario(), Notificacion.SUBASTA_GANADA,
-                                "Ganaste la subasta de " + subasta.getProducto().getNombre() + ".");
-                    });
-            subasta.setEstado(EstadoSubasta.FINALIZADA);
-        }
+        vencidas.forEach(this::finalizar);
         subastaRepositorio.saveAll(vencidas);
+    }
+
+    /** El administrador cierra una subasta activa antes de tiempo y se declara el ganador. */
+    @Transactional
+    public Subasta cerrarAhora(Integer idSubasta) {
+        Subasta subasta = buscarPorId(idSubasta);
+        if (!EstadoSubasta.ACTIVA.equals(subasta.getEstado())) {
+            throw new ReglaNegocioExcepcion(null, "La subasta ya está finalizada.");
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        if (subasta.getFechaInicio().isAfter(ahora)) {
+            subasta.setFechaInicio(ahora.minusSeconds(1));
+        }
+        subasta.setFechaFin(ahora);
+        finalizar(subasta);
+        return subastaRepositorio.save(subasta);
+    }
+
+    /** Marca la subasta como finalizada, asigna el ganador y envia las notificaciones. */
+    private void finalizar(Subasta subasta) {
+        String nombreProducto = subasta.getProducto().getNombre();
+        Optional<Puja> mejor = pujaRepositorio.findFirstBySubastaIdSubastaOrderByMontoDesc(subasta.getIdSubasta());
+        mejor.ifPresent(puja -> {
+            subasta.setGanador(puja.getUsuario());
+            notificacionServicio.crear(puja.getUsuario(), Notificacion.SUBASTA_GANADA,
+                    "¡Ganaste la subasta de \"" + nombreProducto + "\"!");
+        });
+        notificacionServicio.crear(subasta.getProducto().getVendedor(), Notificacion.SUBASTA_FINALIZADA,
+                "Tu subasta de \"" + nombreProducto + "\" finalizó"
+                        + (mejor.isPresent() ? " con un precio de " + formatearPesos(mejor.get().getMonto()) + "." : " sin pujas."));
+        subasta.setEstado(EstadoSubasta.FINALIZADA);
+    }
+
+    /** Todas las pujas registradas, de la mas reciente a la mas antigua. */
+    @Transactional(readOnly = true)
+    public List<Puja> listarTodasLasPujas() {
+        return pujaRepositorio.findAllByOrderByFechaHoraDesc();
+    }
+
+    /** Da formato de pesos colombianos a un valor, por ejemplo $910.000. */
+    static String formatearPesos(java.math.BigDecimal valor) {
+        return "$" + String.format(java.util.Locale.US, "%,.0f", valor).replace(',', '.');
     }
 
     private void validarFechas(LocalDateTime fechaInicio, LocalDateTime fechaFin) {

@@ -37,6 +37,18 @@ public class NotificacionServicio {
         return notificacionRepositorio.findByUsuarioIdUsuarioOrderByFechaHoraDesc(idUsuario);
     }
 
+    /** Marca como leidas todas las notificaciones de un usuario y devuelve cuantas cambiaron. */
+    @Transactional
+    public int marcarTodasLeidas(Integer idUsuario) {
+        if (!usuarioRepositorio.existsById(idUsuario)) {
+            throw new RecursoNoEncontradoExcepcion("No existe el usuario con id " + idUsuario + ".");
+        }
+        List<Notificacion> pendientes = notificacionRepositorio.findByUsuarioIdUsuarioAndLeidaFalse(idUsuario);
+        pendientes.forEach(n -> n.setLeida(true));
+        notificacionRepositorio.saveAll(pendientes);
+        return pendientes.size();
+    }
+
     /** Marca una notificacion como leida. */
     @Transactional
     public Notificacion marcarLeida(Integer idNotificacion) {

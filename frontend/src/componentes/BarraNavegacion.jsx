@@ -26,7 +26,7 @@ export default function BarraNavegacion() {
     <header className="barra">
       <div className="barra__contenido">
         <Link to="/" className="marca" aria-label="Ir al inicio">
-          <img src="/logo.svg" alt="" width="34" height="34" />
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="34" height="34" />
           <span>Play<strong>Now</strong></span>
         </Link>
         <button className="barra__menu-btn" aria-label="Abrir menú" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>

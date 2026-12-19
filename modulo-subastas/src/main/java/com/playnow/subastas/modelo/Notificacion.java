@@ -22,6 +22,8 @@ public class Notificacion {
 
     public static final String PUJA_SUPERADA = "Puja superada";
     public static final String SUBASTA_GANADA = "Subasta ganada";
+    public static final String NUEVA_PUJA = "Nueva puja";
+    public static final String SUBASTA_FINALIZADA = "Subasta finalizada";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

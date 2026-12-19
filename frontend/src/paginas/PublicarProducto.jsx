@@ -3,35 +3,41 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexto/AuthContext';
 import { useDatos } from '../contexto/DatosContext';
 import { useAvisos } from '../contexto/AvisosContext';
-import { siguienteId } from '../datos/almacen';
 import { NOMBRES_CATEGORIA } from '../datos/datosIniciales';
 
 /** Formulario para publicar un producto (RF04) */
 export default function PublicarProducto() {
   const { usuario } = useAuth();
-  const { actualizar } = useDatos();
+  const { acciones } = useDatos();
   const { aviso } = useAvisos();
   const navegar = useNavigate();
-  const [producto, setProducto] = useState({ nombre: '', descripcion: '', precioInicial: '', categoria: '' });
+  const [producto, setProducto] = useState({ nombre: '', descripcion: '', precioInicial: '', categoria: '', imagenUrl: '' });
   const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   const cambiarCampo = e => setProducto({ ...producto, [e.target.name]: e.target.value });
 
-  const manejarEnvio = evento => {
+  const manejarEnvio = async evento => {
     evento.preventDefault();
     const precio = Number(producto.precioInicial);
     if (!producto.nombre.trim() || !producto.descripcion.trim() || !producto.categoria) return setError('Completa todos los campos.');
     if (producto.nombre.length > 150) return setError('El nombre no puede tener más de 150 caracteres.');
     if (!precio || precio < 1000) return setError('El precio inicial debe ser de al menos $1.000.');
-    actualizar(d => ({
-      ...d,
-      productos: [...d.productos, {
-        id: siguienteId(d.productos), nombre: producto.nombre.trim(), descripcion: producto.descripcion.trim(),
-        precioInicial: precio, categoria: producto.categoria, idVendedor: usuario.id
-      }]
-    }));
-    aviso('Producto publicado. Ahora puedes crear su subasta.', 'exito');
-    navegar('/crear-subasta');
+    setError('');
+    setEnviando(true);
+    try {
+      // La API valida de nuevo los datos y guarda el producto en la base de datos
+      await acciones.publicarProducto({
+        nombre: producto.nombre.trim(), descripcion: producto.descripcion.trim(), precioInicial: precio,
+        categoria: producto.categoria, imagenUrl: producto.imagenUrl.trim() || null, idVendedor: usuario.id
+      });
+      aviso('Producto publicado. Ahora puedes crear su subasta.', 'exito');
+      navegar('/crear-subasta');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -51,9 +57,9 @@ export default function PublicarProducto() {
               </select>
             </div>
           </div>
-          <div className="campo"><label htmlFor="imagen">Imagen del producto</label><input id="imagen" type="file" accept="image/*" /><small>Formatos JPG o PNG.</small></div>
+          <div className="campo"><label htmlFor="imagenUrl">URL de la imagen (opcional)</label><input id="imagenUrl" name="imagenUrl" placeholder="https://..." value={producto.imagenUrl} onChange={cambiarCampo} /><small>Si no la escribes, se muestra el ícono de la categoría.</small></div>
           {error && <span className="mensaje-error">{error}</span>}
-          <button className="btn btn--primario" type="submit">Publicar producto</button>
+          <button className="btn btn--primario" type="submit" disabled={enviando}>{enviando ? 'Publicando…' : 'Publicar producto'}</button>
         </form>
       </div>
     </>

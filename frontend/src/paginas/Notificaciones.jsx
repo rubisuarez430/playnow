@@ -12,14 +12,11 @@ const ESTILOS = {
 /** Avisos del sistema para el usuario (RF08) */
 export default function Notificaciones() {
   const { usuario } = useAuth();
-  const { datos, actualizar } = useDatos();
+  const { datos, acciones } = useDatos();
   const lista = datos.notificaciones.filter(n => n.idUsuario === usuario.id).sort((a, b) => b.fecha - a.fecha);
 
-  const marcarLeidas = (soloId = null) => actualizar(d => ({
-    ...d,
-    notificaciones: d.notificaciones.map(n =>
-      n.idUsuario === usuario.id && (soloId === null || n.id === soloId) ? { ...n, leida: true } : n)
-  }));
+  const marcarLeidas = (soloId = null) =>
+    (soloId === null ? acciones.marcarTodasLeidas(usuario.id) : acciones.marcarNotificacionLeida(soloId)).catch(() => {});
 
   return (
     <>

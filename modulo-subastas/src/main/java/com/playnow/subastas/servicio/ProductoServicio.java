@@ -1,6 +1,7 @@
 package com.playnow.subastas.servicio;
 
 import com.playnow.subastas.dto.ProductoFormulario;
+import com.playnow.subastas.modelo.Categoria;
 import com.playnow.subastas.modelo.EstadoSubasta;
 import com.playnow.subastas.modelo.Producto;
 import com.playnow.subastas.modelo.Usuario;
@@ -19,6 +20,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ProductoServicio {
+
+    /** Imagen que se usa cuando el producto se publica sin URL de imagen. */
+    public static final String IMAGEN_POR_DEFECTO = "https://playnow.local/img/sin-imagen.png";
 
     private final ProductoRepositorio productoRepositorio;
     private final SubastaRepositorio subastaRepositorio;
@@ -114,6 +118,9 @@ public class ProductoServicio {
         producto.setNombre(formulario.getNombre().trim());
         producto.setDescripcion(formulario.getDescripcion().trim());
         producto.setPrecioInicial(formulario.getPrecioInicial());
-        producto.setImagenUrl(formulario.getImagenUrl().trim());
+        boolean sinImagen = formulario.getImagenUrl() == null || formulario.getImagenUrl().isBlank();
+        producto.setImagenUrl(sinImagen ? IMAGEN_POR_DEFECTO : formulario.getImagenUrl().trim());
+        boolean sinCategoria = formulario.getCategoria() == null || formulario.getCategoria().isBlank();
+        producto.setCategoria(sinCategoria ? Categoria.OTROS : formulario.getCategoria());
     }
 }

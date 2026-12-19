@@ -11,6 +11,8 @@ import java.util.Optional;
  */
 public interface PujaRepositorio extends JpaRepository<Puja, Integer> {
 
+    List<Puja> findAllByOrderByFechaHoraDesc();
+
     /** Historial de pujas de una subasta, de la mas alta a la mas baja. */
     List<Puja> findBySubastaIdSubastaOrderByMontoDesc(Integer idSubasta);
 

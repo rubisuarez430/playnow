@@ -45,9 +45,16 @@ public class Usuario {
     @Column(name = "bloqueado", nullable = false)
     private boolean bloqueado;
 
-    /** La asigna la base de datos al registrar el usuario. */
-    @Column(name = "fecha_registro", insertable = false, updatable = false)
+    @Column(name = "fecha_registro", nullable = false, updatable = false)
     private LocalDateTime fechaRegistro;
+
+    /** Asigna la fecha de registro antes de guardar el usuario. */
+    @jakarta.persistence.PrePersist
+    void asignarFechaRegistro() {
+        if (fechaRegistro == null) {
+            fechaRegistro = LocalDateTime.now();
+        }
+    }
 
     /** Nombre completo para mostrar en pantalla. */
     public String getNombreCompleto() {

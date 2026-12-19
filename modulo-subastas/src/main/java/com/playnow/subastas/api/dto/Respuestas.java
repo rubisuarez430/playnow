@@ -4,6 +4,7 @@ import com.playnow.subastas.modelo.Notificacion;
 import com.playnow.subastas.modelo.Producto;
 import com.playnow.subastas.modelo.Puja;
 import com.playnow.subastas.modelo.Subasta;
+import com.playnow.subastas.modelo.SugerenciaIa;
 import com.playnow.subastas.modelo.Usuario;
 
 import java.math.BigDecimal;
@@ -42,10 +43,11 @@ public final class Respuestas {
     }
 
     public record ProductoRespuesta(Integer idProducto, String nombre, String descripcion, BigDecimal precioInicial,
-                                    String imagenUrl, UsuarioResumen vendedor, LocalDateTime fechaPublicacion) {
+                                    String imagenUrl, String categoria, UsuarioResumen vendedor,
+                                    LocalDateTime fechaPublicacion) {
         public static ProductoRespuesta desde(Producto p) {
             return new ProductoRespuesta(p.getIdProducto(), p.getNombre(), p.getDescripcion(), p.getPrecioInicial(),
-                    p.getImagenUrl(), UsuarioResumen.desde(p.getVendedor()), p.getFechaPublicacion());
+                    p.getImagenUrl(), p.getCategoria(), UsuarioResumen.desde(p.getVendedor()), p.getFechaPublicacion());
         }
     }
 
@@ -72,6 +74,13 @@ public final class Respuestas {
         public static NotificacionRespuesta desde(Notificacion n) {
             return new NotificacionRespuesta(n.getIdNotificacion(), n.getUsuario().getIdUsuario(), n.getTipo(),
                     n.getMensaje(), n.getFechaHora(), n.isLeida());
+        }
+    }
+
+    public record SugerenciaRespuesta(Integer idSugerencia, Integer idUsuario, Integer idProducto, String motivo) {
+        public static SugerenciaRespuesta desde(SugerenciaIa s) {
+            return new SugerenciaRespuesta(s.getIdSugerencia(), s.getUsuario().getIdUsuario(),
+                    s.getProducto().getIdProducto(), s.getMotivo());
         }
     }
 

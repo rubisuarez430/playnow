@@ -11,12 +11,16 @@ export default function Login() {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   if (usuario) return <Navigate to={usuario.rol === 'admin' ? '/admin' : '/dashboard'} replace />;
 
-  const manejarEnvio = evento => {
+  const manejarEnvio = async evento => {
     evento.preventDefault();
-    const resultado = iniciarSesion(correo, contrasena);
+    if (!correo.trim() || !contrasena) { setError('Escribe tu correo y tu contraseña.'); return; }
+    setEnviando(true);
+    const resultado = await iniciarSesion(correo, contrasena);
+    setEnviando(false);
     if (resultado.error) { setError(resultado.error); return; }
     aviso(`¡Bienvenido, ${resultado.usuario.nombres}!`, 'exito');
     navegar(resultado.usuario.rol === 'admin' ? '/admin' : '/dashboard');
@@ -44,7 +48,7 @@ export default function Login() {
             <input id="contrasena" type="password" placeholder="••••••" value={contrasena} onChange={e => setContrasena(e.target.value)} />
           </div>
           {error && <span className="mensaje-error">{error}</span>}
-          <button className="btn btn--primario btn--bloque" type="submit">Entrar</button>
+          <button className="btn btn--primario btn--bloque" type="submit" disabled={enviando}>{enviando ? 'Validando…' : 'Entrar'}</button>
         </form>
         <p className="mt-1 centrado">¿No tienes cuenta? <Link to="/registro">Regístrate</Link></p>
         <div className="cuentas-prueba">

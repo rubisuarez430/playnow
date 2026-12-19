@@ -32,7 +32,7 @@ export default function App() {
     <DatosProvider>
       <AuthProvider>
         <AvisosProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <BarraNavegacion />
             <main className="contenedor">
               <Routes>

@@ -3,7 +3,7 @@
 API de PlayNow, plataforma web de subastas. Está hecha con **Spring Boot 3.3.5**,
 **Spring Data JPA** y **PostgreSQL**.
 
-- **URL base:** `http://localhost:8082`
+- **URL base:** `http://localhost:8082` en local, o la URL pública del servidor en producción
 - **Formato:** JSON (`Content-Type: application/json`)
 - **Fechas:** formato ISO, por ejemplo `2026-12-06T10:00:00`
 - **Valores de dinero:** en pesos colombianos, sin puntos de miles (ej. `850000`)
@@ -28,6 +28,13 @@ API de PlayNow, plataforma web de subastas. Está hecha con **Spring Boot 3.3.5*
 | 14 | POST | `/api/subastas` | Crea una subasta |
 | 15 | GET | `/api/subastas/{id}/pujas` | Historial de pujas |
 | 16 | POST | `/api/subastas/{id}/pujas` | Registra una puja |
+| 17 | PUT | `/api/usuarios/{id}` | Actualiza nombres y apellidos |
+| 18 | PATCH | `/api/usuarios/{id}/bloqueo` | Bloquea o desbloquea a un cliente (administrador) |
+| 19 | PATCH | `/api/usuarios/{id}/notificaciones/leidas` | Marca todas las notificaciones como leídas |
+| 20 | GET | `/api/usuarios/{id}/sugerencias` | Productos recomendados para el usuario |
+| 21 | POST | `/api/subastas/{id}/cerrar` | Cierra una subasta y declara el ganador (administrador) |
+| 22 | GET | `/api/pujas` | Lista todas las pujas |
+| 23 | GET | `/api/salud` | Estado de la API |
 
 ## Formato de los errores
 Todos los errores responden con el mismo formato:
@@ -144,7 +151,7 @@ Publica un producto.
   "idVendedor": 3
 }
 ```
-**Validaciones:** nombre de 3 a 150 caracteres (solo letras, números, espacios y `. , - ( ) / #`); descripción de 10 a 1000 caracteres, sin `< > { }`; precio entre 1.000 y 99.999.999 con máximo 2 decimales; URL que empiece por `http://` o `https://`; vendedor existente y no bloqueado.
+**Validaciones:** nombre de 3 a 150 caracteres (solo letras, números, espacios y `. , - ( ) / #`); descripción de 10 a 1000 caracteres, sin `< > { }`; precio entre 1.000 y 99.999.999 con máximo 2 decimales; URL opcional que empiece por `http://` o `https://`; categoría opcional (`deportes`, `tecnologia`, `coleccion`, `hogar`, `moda`, `arte` u `otros`); vendedor existente y no bloqueado.
 
 **Respuestas:** `201` con el producto creado · `400` datos inválidos.
 
@@ -162,7 +169,7 @@ Elimina un producto. **Respuestas:** `204` sin cuerpo · `400` si tiene una suba
 ## 4. Subastas y pujas
 
 ### 4.1 GET `/api/subastas?estado=activa&buscar=texto`
-Lista las subastas. `estado` puede ser `activa` (valor por defecto) o `finalizada`; `buscar` filtra por el nombre del producto.
+Lista las subastas. `estado` puede ser `activa` (valor por defecto), `finalizada` o `todas`; `buscar` filtra por el nombre del producto.
 
 **Respuesta `200`:**
 ```json
@@ -212,6 +219,21 @@ se envía una notificación "Puja superada" a ese usuario.
 ```
 
 ---
+
+## 5. Servicios agregados en la integración con el front-end
+
+| Servicio | Cuerpo | Respuestas |
+|---|---|---|
+| `PUT /api/usuarios/{id}` | `{ "nombres": "Rubi", "apellidos": "Suarez" }` | 200 usuario actualizado · 400 · 404 |
+| `PATCH /api/usuarios/{id}/bloqueo` | — | 200 usuario con el estado nuevo · 400 si es administrador · 404 |
+| `PATCH /api/usuarios/{id}/notificaciones/leidas` | — | 200 `{ "actualizadas": 2 }` · 404 |
+| `GET /api/usuarios/{id}/sugerencias` | — | 200 lista `{ idSugerencia, idUsuario, idProducto, motivo }` · 404 |
+| `POST /api/subastas/{id}/cerrar` | — | 200 subasta finalizada con su ganador · 400 si ya estaba finalizada · 404 |
+| `GET /api/pujas` | — | 200 lista de pujas, de la más reciente a la más antigua |
+| `GET /api/salud` | — | 200 `{ "estado": "en linea", ... }` |
+
+Al registrar una puja se notifica al usuario superado ("Puja superada") y al vendedor ("Nueva puja").
+Al finalizar una subasta se notifica al ganador ("Subasta ganada") y al vendedor ("Subasta finalizada").
 
 ## Proceso automático
 Cada minuto, el sistema finaliza las subastas cuya fecha de cierre ya pasó, asigna como ganador

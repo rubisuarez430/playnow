@@ -14,7 +14,7 @@
     <groupId>com.playnow</groupId>
     <artifactId>playnow-modulo-subastas</artifactId>
     <version>1.0.0</version>
-    <name>PlayNow - Modulo de productos, subastas y API REST</name>
+    <name>PlayNow - Back-end (paginas web y API REST)</name>
     <description>Modulo web de productos, subastas y pujas de PlayNow con Spring Boot</description>
 
     <properties>
@@ -47,6 +47,12 @@
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
+        <!-- Pruebas unitarias (JUnit 5 y Mockito) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- Driver de PostgreSQL -->
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -56,6 +62,7 @@
     </dependencies>
 
     <build>
+        <finalName>playnow-backend</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

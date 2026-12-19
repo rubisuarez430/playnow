@@ -11,4 +11,6 @@ import java.util.List;
 public interface NotificacionRepositorio extends JpaRepository<Notificacion, Integer> {
 
     List<Notificacion> findByUsuarioIdUsuarioOrderByFechaHoraDesc(Integer idUsuario);
+
+    List<Notificacion> findByUsuarioIdUsuarioAndLeidaFalse(Integer idUsuario);
 }

@@ -38,6 +38,9 @@ public class Producto {
     @Column(name = "imagen_url", nullable = false)
     private String imagenUrl;
 
+    @Column(name = "categoria", nullable = false, length = 30)
+    private String categoria = Categoria.OTROS;
+
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "id_vendedor", nullable = false)
     private Usuario vendedor;
@@ -87,6 +90,14 @@ public class Producto {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    public String getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
     }
 
     public Usuario getVendedor() {

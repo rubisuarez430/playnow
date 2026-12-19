@@ -8,7 +8,7 @@ import TablaDatos from '../componentes/TablaDatos';
 
 /** Panel exclusivo del administrador (RF10, RF11, RF12) */
 export default function PanelAdmin() {
-  const { datos, actualizar } = useDatos();
+  const { datos, acciones } = useDatos();
   const { aviso } = useAvisos();
   const [pestana, setPestana] = useState('usuarios');
   const [accion, setAccion] = useState(null); // acción pendiente de confirmar
@@ -16,28 +16,25 @@ export default function PanelAdmin() {
   const producto = id => datos.productos.find(p => p.id === id);
   const usuario = id => datos.usuarios.find(u => u.id === id);
 
-  const ejecutarAccion = () => {
+  const ejecutarAccion = async () => {
     const { tipo, id } = accion;
-    if (tipo === 'bloquear') {
-      const u = usuario(id);
-      actualizar(d => ({ ...d, usuarios: d.usuarios.map(x => (x.id === id ? { ...x, bloqueado: !x.bloqueado } : x)) }));
-      aviso(`Usuario ${u.bloqueado ? 'desbloqueado' : 'bloqueado'}.`, 'exito');
-    }
-    if (tipo === 'eliminar') {
-      const idsSubastas = datos.subastas.filter(s => s.idProducto === id).map(s => s.id);
-      actualizar(d => ({
-        ...d,
-        productos: d.productos.filter(p => p.id !== id),
-        subastas: d.subastas.filter(s => s.idProducto !== id),
-        pujas: d.pujas.filter(p => !idsSubastas.includes(p.idSubasta))
-      }));
-      aviso('Producto eliminado.', 'exito');
-    }
-    if (tipo === 'cerrar') {
-      actualizar(d => ({ ...d, subastas: d.subastas.map(s => (s.id === id ? { ...s, fin: Date.now() - 1 } : s)) }));
-      aviso('Subasta cerrada y ganador declarado.', 'exito');
-    }
     setAccion(null);
+    try {
+      if (tipo === 'bloquear') {
+        const actualizado = await acciones.cambiarBloqueo(id);
+        aviso(`Usuario ${actualizado.bloqueado ? 'bloqueado' : 'desbloqueado'}.`, 'exito');
+      }
+      if (tipo === 'eliminar') {
+        await acciones.eliminarProducto(id);
+        aviso('Producto eliminado.', 'exito');
+      }
+      if (tipo === 'cerrar') {
+        await acciones.cerrarSubasta(id);
+        aviso('Subasta cerrada y ganador declarado.', 'exito');
+      }
+    } catch (e) {
+      aviso(e.message, 'error');
+    }
   };
 
   const tablas = {
@@ -62,7 +59,7 @@ export default function PanelAdmin() {
       filas: datos.productos.map(p => ({
         clave: p.id,
         celdas: [p.nombre, nombreCompleto(usuario(p.idVendedor)), moneda(p.precioInicial),
-          <button className="btn btn--peligro btn--pequeno" onClick={() => setAccion({ tipo: 'eliminar', id: p.id, texto: `¿Eliminar "${p.nombre}"? También se eliminarán sus subastas.` })}>Eliminar</button>]
+          <button className="btn btn--peligro btn--pequeno" onClick={() => setAccion({ tipo: 'eliminar', id: p.id, texto: `¿Eliminar "${p.nombre}"? Solo se pueden eliminar productos sin una subasta activa.` })}>Eliminar</button>]
       }))
     },
     subastas: {
