@@ -8,8 +8,9 @@ const currencyFormat = new Intl.NumberFormat('es-CO', { style: 'currency', curre
 
 export const formatCurrency = value => currencyFormat.format(value);
 
+/** Date shown in Colombia time, the platform's time zone */
 export const formatDate = ms =>
-  new Date(ms).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(ms).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export const fullName = user => (user ? `${user.firstName} ${user.lastName}` : '—');
 

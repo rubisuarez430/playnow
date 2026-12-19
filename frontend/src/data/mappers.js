@@ -3,8 +3,12 @@
    components (plain ids and dates in milliseconds)
    ========================================================= */
 
-/** "2026-12-18T20:00:00.123456" -> milliseconds (local time) */
-export const toMillis = text => (text ? new Date(text.slice(0, 23)).getTime() : null);
+/** Time zone of the server: every API date is Colombia local time (UTC-5, no daylight saving) */
+const SERVER_TIME_ZONE = 'America/Bogota';
+const SERVER_OFFSET = '-05:00';
+
+/** "2026-12-18T20:00:00.123456" (Colombia time) -> milliseconds, correct in any browser time zone */
+export const toMillis = text => (text ? new Date(`${text.slice(0, 19)}${SERVER_OFFSET}`).getTime() : null);
 
 export const mapUser = u => ({
   id: u.userId, firstName: u.firstName, lastName: u.lastName, email: u.email,
@@ -32,6 +36,6 @@ export const mapNotification = n => ({
 
 export const mapSuggestion = s => ({ userId: s.userId, productId: s.productId, reason: s.reason });
 
-/** Local date in the format expected by the API (yyyy-MM-ddTHH:mm:ss) */
+/** Date picked in the browser -> Colombia time in the format expected by the API (yyyy-MM-ddTHH:mm:ss) */
 export const toApiDate = datetimeLocalValue =>
-  (datetimeLocalValue.length === 16 ? `${datetimeLocalValue}:00` : datetimeLocalValue);
+  new Date(datetimeLocalValue).toLocaleString('sv-SE', { timeZone: SERVER_TIME_ZONE }).replace(' ', 'T');
