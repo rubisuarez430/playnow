@@ -12,7 +12,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---------- Stage 2: build the back-end and run the unit tests ----------
-FROM maven:3.9-eclipse-temurin-17 AS backend
+FROM maven:3.10.2-eclipse-temurin-27 AS backend
 WORKDIR /backend
 COPY backend/pom.xml ./
 RUN mvn -B -q dependency:go-offline
