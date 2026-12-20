@@ -4,7 +4,7 @@
 # =============================================================
 
 # ---------- Stage 1: build the front-end (React + Vite) ----------
-FROM node:22-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
