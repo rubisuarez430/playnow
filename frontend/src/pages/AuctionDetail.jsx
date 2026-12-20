@@ -16,7 +16,7 @@ import NotFound from './NotFound';
 /** Auction detail: product, countdown and bids (RF06, RF07) */
 export default function AuctionDetail() {
   const { id } = useParams();
-  const { data, actions } = useData();
+  const { data, actions, live } = useData();
   const { user } = useAuth();
   const { showToast } = useToast();
   const [confirmClose, setConfirmClose] = useState(false);
@@ -24,13 +24,13 @@ export default function AuctionDetail() {
   const auction = data.auctions.find(a => a.id === Number(id));
   const product = auction && data.products.find(p => p.id === auction.productId);
   if (!auction || !product) return <NotFound />;
-  const seller = data.users.find(u => u.id === product.sellerId);
+  const seller = product.seller;
   const bids = data.bids.filter(b => b.auctionId === auction.id).sort((a, b) => b.amount - a.amount);
 
   /** Sends the bid to the API; the API checks the amount and notifies the seller and the outbid user (RF07, RF08) */
   const placeBid = async amount => {
     try {
-      await actions.placeBid(auction.id, user.id, amount);
+      await actions.placeBid(auction.id, amount);
       showToast(`¡Puja de ${formatCurrency(amount)} registrada!`, 'success');
     } catch (e) {
       showToast(e.message, 'error');
@@ -50,7 +50,7 @@ export default function AuctionDetail() {
 
   let panel;
   if (auction.status === 'finished') {
-    const winner = data.users.find(u => u.id === auction.winnerId);
+    const winner = auction.winner;
     panel = <p className="mt-1"><strong>Subasta finalizada.</strong> {winner ? `Ganador: ${fullName(winner)}` : 'Sin ofertas.'}</p>;
   } else if (!user) {
     panel = (<><p className="mt-1 text-muted">Inicia sesión para participar en esta subasta.</p>
@@ -69,7 +69,7 @@ export default function AuctionDetail() {
       <div className="detail">
         <div>
           <div style={{ position: 'relative' }}>
-            <ProductImage category={product.category} className="detail__image" />
+            <ProductImage category={product.category} imageUrl={product.imageUrl} alt={product.name} className="detail__image" />
             <span className="badge-floating"><StatusBadge auction={auction} /></span>
           </div>
           <div className="card mt-1">
@@ -88,9 +88,12 @@ export default function AuctionDetail() {
           <span className="text-muted">{auction.status === 'active' ? 'Puja actual' : 'Precio final'}</span>
           <div className="price-large">{formatCurrency(auction.currentPrice)}</div>
           <Countdown end={auction.end} />
+          {auction.status === 'active' && (
+            <span className={`live-dot ${live ? 'live-dot--on' : ''}`}>{live ? 'Pujas en vivo' : 'Actualización cada minuto'}</span>
+          )}
           {panel}
           <h3 className="mt-2">Historial de pujas ({bids.length})</h3>
-          <BidTable bids={bids} users={data.users} />
+          <BidTable bids={bids} />
         </aside>
       </div>
       <ConfirmModal

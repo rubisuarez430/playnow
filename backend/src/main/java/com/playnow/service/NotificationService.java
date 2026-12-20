@@ -46,9 +46,11 @@ public class NotificationService {
         return unread.size();
     }
 
+    /** Marks one notification as read. Only its owner can do it. */
     @Transactional
-    public Notification markAsRead(Integer notificationId) {
+    public Notification markAsRead(Integer notificationId, Integer userId) {
         Notification notification = notificationRepository.findById(notificationId)
+                .filter(n -> n.getUser().getId().equals(userId))
                 .orElseThrow(() -> new ResourceNotFoundException("No existe la notificación con id " + notificationId + "."));
         notification.setRead(true);
         return notificationRepository.save(notification);

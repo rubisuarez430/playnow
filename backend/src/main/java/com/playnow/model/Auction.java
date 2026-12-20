@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -47,6 +48,11 @@ public class Auction {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "winner_id")
     private User winner;
+
+    /** Optimistic locking: an update fails if another transaction changed the auction first. */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version = 0;
 
     /** True while the auction accepts bids. */
     public boolean isOpen() {
@@ -122,5 +128,9 @@ public class Auction {
 
     public void setWinner(User winner) {
         this.winner = winner;
+    }
+
+    public Integer getVersion() {
+        return version;
     }
 }

@@ -1,10 +1,11 @@
 /* =========================================================
    PlayNow - Root component and application routes
    ========================================================= */
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { DataProvider } from './context/DataContext';
 import { ToastProvider } from './context/ToastContext';
+import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -27,6 +28,12 @@ import Register from './pages/Register';
 /** Wraps a page so that only clients can see it */
 const clientOnly = page => <ProtectedRoute role="client">{page}</ProtectedRoute>;
 
+/** Restarts the error boundary when the user goes to another screen */
+function ScreenErrorBoundary({ children }) {
+  const location = useLocation();
+  return <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>;
+}
+
 export default function App() {
   return (
     <DataProvider>
@@ -35,6 +42,7 @@ export default function App() {
           <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Navbar />
             <main className="container">
+              <ScreenErrorBoundary>
               <Routes>
                 {/* Public routes */}
                 <Route path="/" element={<Home />} />
@@ -59,6 +67,7 @@ export default function App() {
                 <Route path="/403" element={<Forbidden />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              </ScreenErrorBoundary>
             </main>
             <Footer />
             <Toasts />

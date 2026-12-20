@@ -3,6 +3,7 @@ package com.playnow.service;
 import com.playnow.dto.AuctionRequest;
 import com.playnow.dto.BidRequest;
 import com.playnow.exception.BusinessRuleException;
+import com.playnow.exception.ForbiddenException;
 import com.playnow.exception.ResourceNotFoundException;
 import com.playnow.model.Auction;
 import com.playnow.model.AuctionStatus;
@@ -15,6 +16,7 @@ import com.playnow.repository.AuctionRepository;
 import com.playnow.repository.BidRepository;
 import com.playnow.repository.ProductRepository;
 import com.playnow.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,15 +46,20 @@ public class AuctionService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final AuditTrail auditTrail;
+    private final ApplicationEventPublisher events;
 
     public AuctionService(AuctionRepository auctionRepository, BidRepository bidRepository,
                           ProductRepository productRepository, UserRepository userRepository,
-                          NotificationService notificationService) {
+                          NotificationService notificationService, AuditTrail auditTrail,
+                          ApplicationEventPublisher events) {
         this.auctionRepository = auctionRepository;
         this.bidRepository = bidRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.auditTrail = auditTrail;
+        this.events = events;
     }
 
     /** Lists auctions by status (active, finished or all) and product name. */
@@ -69,11 +76,10 @@ public class AuctionService {
         } else {
             throw new BusinessRuleException("status", "El estado debe ser 'active', 'finished' o 'all'.");
         }
-        if (text.isEmpty()) {
-            return auctions;
-        }
+        // Auctions of deleted products are no longer shown
         return auctions.stream()
-                .filter(a -> a.getProduct().getName().toLowerCase(Locale.ROOT).contains(text))
+                .filter(a -> !a.getProduct().isDeleted())
+                .filter(a -> text.isEmpty() || a.getProduct().getName().toLowerCase(Locale.ROOT).contains(text))
                 .toList();
     }
 
@@ -96,11 +102,26 @@ public class AuctionService {
         return bidRepository.findAllByOrderByCreatedAtDesc();
     }
 
-    /** Creates an auction after checking the dates and that the product has no other active auction. */
+    /** Number of auctions that accept bids or will start soon. */
+    @Transactional(readOnly = true)
+    public long countActive() {
+        return auctionRepository.countByStatus(AuctionStatus.ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public long countBids() {
+        return bidRepository.count();
+    }
+
+    /** Creates an auction for a product of the authenticated client, checking the dates. */
     @Transactional
-    public Auction create(AuctionRequest request) {
-        Product product = productRepository.findById(request.productId())
+    public Auction create(AuctionRequest request, Integer sellerId) {
+        auditTrail.tag(sellerId, AuditTrail.SOURCE_API);
+        Product product = productRepository.findByIdAndDeletedAtIsNull(request.productId())
                 .orElseThrow(() -> new BusinessRuleException("productId", "El producto seleccionado no existe."));
+        if (!product.getSeller().getId().equals(sellerId)) {
+            throw new ForbiddenException("Solo el vendedor del producto puede crear su subasta.");
+        }
         if (auctionRepository.existsByProductIdAndStatus(product.getId(), AuctionStatus.ACTIVE)) {
             throw new BusinessRuleException("productId", "Este producto ya tiene una subasta activa.");
         }
@@ -113,30 +134,33 @@ public class AuctionService {
         auction.setMinIncrement(request.minIncrement());
         auction.setCurrentPrice(product.getStartingPrice());
         auction.setStatus(AuctionStatus.ACTIVE);
-        return auctionRepository.save(auction);
+        Auction saved = auctionRepository.save(auction);
+        events.publishEvent(new AuctionChangedEvent(saved.getId(), AuctionChangedEvent.CREATED));
+        return saved;
     }
 
     /** Places a bid when the auction is open and the amount reaches the minimum bid. */
     @Transactional
-    public Bid placeBid(Integer auctionId, BidRequest request) {
+    public Bid placeBid(Integer auctionId, Integer bidderId, BidRequest request) {
+        auditTrail.tag(bidderId, AuditTrail.SOURCE_API);
         Auction auction = findById(auctionId);
         if (!auction.isOpen()) {
             throw new BusinessRuleException(null, auction.isScheduled()
                     ? "La subasta todavía no ha comenzado."
                     : "La subasta ya cerró y no recibe más pujas.");
         }
-        User bidder = userRepository.findById(request.userId())
-                .orElseThrow(() -> new BusinessRuleException("userId", "El usuario seleccionado no existe."));
+        User bidder = userRepository.findById(bidderId)
+                .orElseThrow(() -> new BusinessRuleException(null, "El usuario no existe."));
         if (bidder.isBlocked() || !Role.CLIENT.equals(bidder.getRole())) {
-            throw new BusinessRuleException("userId", "Solo los clientes activos pueden pujar.");
+            throw new BusinessRuleException(null, "Solo los clientes activos pueden pujar.");
         }
         User seller = auction.getProduct().getSeller();
         if (bidder.getId().equals(seller.getId())) {
-            throw new BusinessRuleException("userId", "El vendedor no puede pujar por su propio producto.");
+            throw new BusinessRuleException(null, "El vendedor no puede pujar por su propio producto.");
         }
         Optional<Bid> highest = bidRepository.findFirstByAuctionIdOrderByAmountDesc(auctionId);
         if (highest.isPresent() && highest.get().getUser().getId().equals(bidder.getId())) {
-            throw new BusinessRuleException("userId", "Este usuario ya tiene la puja más alta.");
+            throw new BusinessRuleException(null, "Ya tienes la puja más alta en esta subasta.");
         }
         if (request.amount().compareTo(auction.getMinimumBid()) < 0) {
             throw new BusinessRuleException("amount",
@@ -156,12 +180,16 @@ public class AuctionService {
         bid.setAmount(request.amount());
         auction.setCurrentPrice(request.amount());
         auctionRepository.save(auction);
-        return bidRepository.save(bid);
+        // Flush now so a database rule or a concurrent change is reported inside this call
+        Bid saved = bidRepository.saveAndFlush(bid);
+        events.publishEvent(new AuctionChangedEvent(auctionId, AuctionChangedEvent.BID));
+        return saved;
     }
 
     /** An administrator closes an active auction early and the winner is declared. */
     @Transactional
-    public Auction closeNow(Integer auctionId) {
+    public Auction closeNow(Integer auctionId, Integer adminId) {
+        auditTrail.tag(adminId, AuditTrail.SOURCE_API);
         Auction auction = findById(auctionId);
         if (!AuctionStatus.ACTIVE.equals(auction.getStatus())) {
             throw new BusinessRuleException(null, "La subasta ya está finalizada.");
@@ -172,7 +200,9 @@ public class AuctionService {
         }
         auction.setEndDate(now);
         finish(auction);
-        return auctionRepository.save(auction);
+        Auction saved = auctionRepository.save(auction);
+        events.publishEvent(new AuctionChangedEvent(auctionId, AuctionChangedEvent.FINISHED));
+        return saved;
     }
 
     /** Every minute, finishes the auctions whose end date has passed. */
@@ -180,8 +210,13 @@ public class AuctionService {
     @Transactional
     public void finishExpiredAuctions() {
         List<Auction> expired = auctionRepository.findByStatusAndEndDateBefore(AuctionStatus.ACTIVE, LocalDateTime.now());
+        if (expired.isEmpty()) {
+            return;
+        }
+        auditTrail.tag(null, AuditTrail.SOURCE_SCHEDULER);
         expired.forEach(this::finish);
         auctionRepository.saveAll(expired);
+        expired.forEach(a -> events.publishEvent(new AuctionChangedEvent(a.getId(), AuctionChangedEvent.FINISHED)));
     }
 
     /** Marks the auction as finished, assigns the winner and sends the notifications. */

@@ -19,9 +19,9 @@ export default function Home() {
             <Link to="/register" className="btn btn--outline" style={{ color: '#fff', borderColor: '#fff' }}>Crear cuenta gratis</Link>
           </div>
           <div className="stats">
-            <div><strong>{active.length}</strong><span>subastas activas</span></div>
-            <div><strong>{data.users.length}</strong><span>usuarios registrados</span></div>
-            <div><strong>{data.bids.length}</strong><span>pujas realizadas</span></div>
+            <div><strong>{data.stats.activeAuctions}</strong><span>subastas activas</span></div>
+            <div><strong>{data.stats.users}</strong><span>usuarios registrados</span></div>
+            <div><strong>{data.stats.bids}</strong><span>pujas realizadas</span></div>
           </div>
         </div>
         <svg className="hero__illustration" viewBox="0 0 240 240" aria-hidden="true">

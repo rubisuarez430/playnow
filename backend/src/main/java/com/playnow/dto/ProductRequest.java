@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 /**
  * Data to publish or update a product.
  * imageUrl and category are optional: a default image and the "other" category are used.
+ * The seller is the authenticated user (session token).
  */
 public record ProductRequest(
         @NotBlank(message = "El nombre es obligatorio.")
@@ -38,9 +39,6 @@ public record ProductRequest(
 
         @Pattern(regexp = "^(sports|technology|collectibles|home|fashion|art|other)?$",
                 message = "La categoría no es válida.")
-        String category,
-
-        @NotNull(message = "Seleccione el vendedor.")
-        Integer sellerId
+        String category
 ) {
 }

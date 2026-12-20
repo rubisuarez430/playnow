@@ -32,12 +32,14 @@ public class UserService {
     private final UserRepository userRepository;
     private final AiSuggestionRepository suggestionRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditTrail auditTrail;
 
     public UserService(UserRepository userRepository, AiSuggestionRepository suggestionRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder, AuditTrail auditTrail) {
         this.userRepository = userRepository;
         this.suggestionRepository = suggestionRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditTrail = auditTrail;
     }
 
     /** Registers a new client. The email must be unique and the user must be an adult. */
@@ -50,6 +52,7 @@ public class UserService {
         if (Period.between(request.birthDate(), LocalDate.now()).getYears() < MINIMUM_AGE) {
             throw new BusinessRuleException("birthDate", "Debe ser mayor de 18 años para registrarse.");
         }
+        auditTrail.tag(null, AuditTrail.SOURCE_API);
         User user = new User();
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
@@ -73,6 +76,11 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public long count() {
+        return userRepository.count();
+    }
+
+    @Transactional(readOnly = true)
     public List<User> listAll() {
         return userRepository.findAllByOrderByIdAsc();
     }
@@ -85,7 +93,8 @@ public class UserService {
 
     /** Updates first and last name. */
     @Transactional
-    public User update(Integer userId, UpdateUserRequest request) {
+    public User update(Integer userId, UpdateUserRequest request, Integer actorId) {
+        auditTrail.tag(actorId, AuditTrail.SOURCE_API);
         User user = findById(userId);
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
@@ -94,7 +103,8 @@ public class UserService {
 
     /** Blocks or unblocks a client. Administrators cannot be blocked. */
     @Transactional
-    public User toggleBlocked(Integer userId) {
+    public User toggleBlocked(Integer userId, Integer actorId) {
+        auditTrail.tag(actorId, AuditTrail.SOURCE_API);
         User user = findById(userId);
         if (user.isAdmin()) {
             throw new BusinessRuleException(null, "No se puede bloquear a un administrador.");

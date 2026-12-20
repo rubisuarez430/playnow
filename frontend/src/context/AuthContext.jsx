@@ -1,6 +1,7 @@
 /* =========================================================
    Authentication context: logged-in user and role.
-   Registration and login are validated by the API.
+   Login and registration are validated by the API, which
+   returns a signed token (JWT) that goes with every request.
    ========================================================= */
 import { createContext, useContext } from 'react';
 import { api } from '../api/client';
@@ -9,17 +10,19 @@ import { useData } from './DataContext';
 
 const AuthContext = createContext(null);
 
+/** Converts the login/registration response into the session saved in the browser */
+const toSession = response => ({ token: response.token, expiresAt: response.expiresAt, user: mapUser(response.user) });
+
 export function AuthProvider({ children }) {
-  const { data, sessionUserId, openSession } = useData();
-  const user = data.users.find(u => u.id === sessionUserId) || null;
+  const { session, openSession } = useData();
+  const user = session?.user || null;
 
   /** Checks email and password with the API; returns { error } or { user } */
   const login = async (email, password) => {
     try {
-      const response = await api.login(email.trim(), password);
-      const loggedUser = mapUser(response.user);
-      await openSession(loggedUser.id);
-      return { user: loggedUser };
+      const next = toSession(await api.login(email.trim(), password));
+      await openSession(next);
+      return { user: next.user };
     } catch (e) {
       return { error: e.message };
     }
@@ -28,15 +31,14 @@ export function AuthProvider({ children }) {
   /** Registers a new client (RF01); the API checks that the email is not taken (RF03) */
   const register = async newUser => {
     try {
-      const created = await api.register(newUser);
-      await openSession(created.userId);
+      await openSession(toSession(await api.register(newUser)));
       return null;
     } catch (e) {
       return e.message;
     }
   };
 
-  const logout = () => { openSession(null); };
+  const logout = () => openSession(null);
 
   return (
     <AuthContext.Provider value={{ user, login, register, logout }}>

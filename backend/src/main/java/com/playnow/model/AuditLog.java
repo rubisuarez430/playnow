@@ -47,6 +47,14 @@ public class AuditLog {
     @Column(name = "changed_at")
     private LocalDateTime changedAt;
 
+    /** Application user who made the change (null for scheduled tasks and direct SQL). */
+    @Column(name = "app_user_id")
+    private Integer appUserId;
+
+    /** Origin of the change: api, scheduler, seed or database. */
+    @Column(name = "source")
+    private String source;
+
     public Long getId() {
         return id;
     }
@@ -77,5 +85,13 @@ public class AuditLog {
 
     public LocalDateTime getChangedAt() {
         return changedAt;
+    }
+
+    public Integer getAppUserId() {
+        return appUserId;
+    }
+
+    public String getSource() {
+        return source;
     }
 }

@@ -26,7 +26,7 @@ export default function Login() {
     navigate(result.user.role === 'admin' ? '/admin' : '/dashboard');
   };
 
-  const useTestAccount = testEmail => { setEmail(testEmail); setPassword('123456'); };
+  const fillTestAccount = testEmail => { setEmail(testEmail); setPassword('123456'); };
 
   return (
     <section className="card auth">
@@ -53,8 +53,8 @@ export default function Login() {
         <p className="mt-1 centered">¿No tienes cuenta? <Link to="/register">Regístrate</Link></p>
         <div className="test-accounts">
           <strong>Cuentas de prueba</strong> (contraseña 123456):<br />
-          Cliente: <button type="button" onClick={() => useTestAccount('andres.rojas@correo.com')}>andres.rojas@correo.com</button><br />
-          Administrador: <button type="button" onClick={() => useTestAccount('laura.mendoza@correo.com')}>laura.mendoza@correo.com</button>
+          Cliente: <button type="button" onClick={() => fillTestAccount('andres.rojas@correo.com')}>andres.rojas@correo.com</button><br />
+          Administrador: <button type="button" onClick={() => fillTestAccount('laura.mendoza@correo.com')}>laura.mendoza@correo.com</button>
         </div>
       </div>
     </section>

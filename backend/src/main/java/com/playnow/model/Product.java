@@ -48,6 +48,10 @@ public class Product {
     @Column(name = "published_at", nullable = false, updatable = false)
     private LocalDateTime publishedAt;
 
+    /** Logical delete: the product is hidden but its auction and bid history is kept. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     void onCreate() {
         if (publishedAt == null) {
@@ -109,5 +113,17 @@ public class Product {
 
     public LocalDateTime getPublishedAt() {
         return publishedAt;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public void markDeleted() {
+        this.deletedAt = LocalDateTime.now();
     }
 }

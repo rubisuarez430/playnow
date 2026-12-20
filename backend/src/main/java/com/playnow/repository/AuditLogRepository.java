@@ -14,4 +14,6 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findAllByOrderByChangedAtDescIdDesc(Pageable page);
 
     List<AuditLog> findByTableNameOrderByChangedAtDescIdDesc(String tableName, Pageable page);
+
+    long countByTableName(String tableName);
 }

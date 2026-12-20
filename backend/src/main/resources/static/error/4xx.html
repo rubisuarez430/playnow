@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ups · PlayNow</title>
+  <link rel="icon" type="image/svg+xml" href="/app/logo.svg">
+  <style>
+    :root { --ink: #1B2440; --gold: #C9A227; --cream: #F7F3EA; --red: #C8372D; --muted: #5B6275; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; background: var(--cream); color: var(--ink);
+           font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.55; }
+    header { background: var(--ink); padding: 1rem 1.5rem; }
+    header a { color: #fff; text-decoration: none; font: 700 1.3rem Georgia, serif; }
+    header a strong { color: var(--gold); }
+    main { flex: 1; display: grid; place-items: center; padding: 2rem 1rem; }
+    .card { background: #fff; border: 1px solid #E2DCCD; border-radius: 14px; box-shadow: 0 12px 32px rgba(27,36,64,.12);
+            max-width: 520px; width: 100%; padding: 2.5rem 2rem; text-align: center; }
+    .code { font: 700 5rem/1 Georgia, serif; color: var(--red); }
+    h1 { font: 700 1.8rem Georgia, serif; margin: .4rem 0 .8rem; }
+    p { color: var(--muted); }
+    .actions { margin-top: 1.6rem; display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: .75rem 1.4rem; border-radius: 10px; font-weight: 600; text-decoration: none; }
+    .btn-primary { background: var(--ink); color: #fff; }
+    .btn-outline { border: 2px solid var(--ink); color: var(--ink); }
+    svg { width: 90px; height: 90px; margin-bottom: .6rem; }
+    footer { background: var(--ink); color: #c9cbd6; text-align: center; padding: 1rem; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <header><a href="/app/">Play<strong>Now</strong></a></header>
+  <main>
+    <div class="card">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g transform="rotate(-35 32 30)"><rect x="14" y="14" width="30" height="13" rx="3" fill="#C9A227"/>
+        <rect x="27" y="27" width="5" height="26" rx="2.5" fill="#1B2440"/></g>
+        <rect x="12" y="52" width="32" height="5" rx="2.5" fill="#C9A227"/>
+      </svg>
+      <div class="code">Ups</div>
+      <h1>No pudimos procesar la solicitud</h1>
+      <p>La solicitud no es válida o no tienes permiso para ver esta página.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/app/">Ir al inicio</a>
+        <a class="btn btn-outline" href="/app/auctions">Ver subastas</a>
+      </div>
+    </div>
+  </main>
+  <footer>PlayNow · Plataforma web de subastas en línea</footer>
+</body>
+</html>

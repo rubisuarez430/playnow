@@ -53,6 +53,6 @@ class NotificationServiceTest {
     void markMissingNotification() {
         when(notificationRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> service.markAsRead(99));
+        assertThrows(ResourceNotFoundException.class, () -> service.markAsRead(99, 2));
     }
 }

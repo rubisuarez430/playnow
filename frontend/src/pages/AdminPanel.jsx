@@ -10,6 +10,8 @@ import StatusBadge from '../components/StatusBadge';
 
 const OPERATION_LABELS = { INSERT: 'Creación', UPDATE: 'Modificación', DELETE: 'Eliminación' };
 const TABLE_LABELS = { users: 'Usuarios', products: 'Productos', auctions: 'Subastas', bids: 'Pujas' };
+const SOURCE_LABELS = { api: 'API', scheduler: 'Cierre automático', seed: 'Datos de ejemplo' };
+const AUDIT_PAGE_SIZE = 50;
 
 /** Short text with the fields that changed in an audit record */
 function describeChange(entry) {
@@ -22,26 +24,43 @@ function describeChange(entry) {
 }
 
 /** Audit tab: latest changes recorded by the database triggers */
-function AuditLog() {
+function AuditLog({ users }) {
   const [table, setTable] = useState('');
   const [entries, setEntries] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(() => {
+  /** Loads one page from the server; page 0 replaces the list, the next ones are added at the end */
+  const load = useCallback(pageNumber => {
     setLoading(true);
-    api.auditLog(table, 100)
-      .then(list => { setEntries(list); setError(''); })
+    api.auditLog(table, pageNumber, AUDIT_PAGE_SIZE)
+      .then(result => {
+        setEntries(previous => (pageNumber === 0 ? result.items : [...previous, ...result.items]));
+        setTotal(result.total);
+        setPage(pageNumber);
+        setError('');
+      })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
   }, [table]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(0); }, [load]);
+
+  /** Who made the change: the logged-in user that called the API, or the automatic process */
+  const author = entry => {
+    if (entry.appUserId) {
+      const found = users.find(u => u.id === entry.appUserId);
+      return found ? fullName(found) : `Usuario ${entry.appUserId}`;
+    }
+    return SOURCE_LABELS[entry.source] || entry.source || '—';
+  };
 
   const rows = entries.map(e => ({
     key: e.auditId,
     cells: [formatDate(toMillis(e.changedAt)), TABLE_LABELS[e.tableName] || e.tableName, OPERATION_LABELS[e.operation] || e.operation,
-      e.recordId, <small style={{ wordBreak: 'break-word' }}>{describeChange(e)}</small>]
+      e.recordId, author(e), <small style={{ wordBreak: 'break-word' }}>{describeChange(e)}</small>]
   }));
 
   return (
@@ -51,12 +70,21 @@ function AuditLog() {
           <option value="">Todas las tablas</option>
           {Object.entries(TABLE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
-        <button className="btn btn--outline btn--small" onClick={load}>Actualizar</button>
+        <button className="btn btn--outline btn--small" onClick={() => load(0)}>Actualizar</button>
+        <span className="text-muted" style={{ fontSize: '.85rem' }}>{entries.length} de {total} cambios</span>
       </div>
       {error && <span className="error-message">{error}</span>}
-      {loading
+      {loading && entries.length === 0
         ? <p className="text-muted">Cargando auditoría…</p>
-        : <DataTable columns={['Fecha', 'Tabla', 'Operación', 'ID', 'Detalle']} rows={rows} emptyText="No hay cambios registrados." />}
+        : <DataTable columns={['Fecha', 'Tabla', 'Operación', 'ID', 'Usuario', 'Detalle']} rows={rows}
+            emptyText="No hay cambios registrados." pageSize={rows.length || 1} />}
+      {entries.length < total && (
+        <div className="load-more">
+          <button className="btn btn--outline" disabled={loading} onClick={() => load(page + 1)}>
+            {loading ? 'Cargando…' : 'Cargar más'}
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -67,9 +95,13 @@ export default function AdminPanel() {
   const { showToast } = useToast();
   const [tab, setTab] = useState('users');
   const [pending, setPending] = useState(null); // action waiting for confirmation
+  const [summary, setSummary] = useState([]);
 
-  const findProduct = id => data.products.find(p => p.id === id);
-  const findUser = id => data.users.find(u => u.id === id);
+  // Auction report from the database view v_auction_summary (bids, highest bid and winner per auction)
+  useEffect(() => {
+    api.auctionSummary().then(setSummary).catch(e => showToast(e.message, 'error'));
+  }, [data.auctions, data.bids, showToast]);
+
 
   const runAction = async () => {
     const { type, id } = pending;
@@ -113,19 +145,26 @@ export default function AdminPanel() {
       columns: ['Producto', 'Vendedor', 'Precio inicial', 'Acción'],
       rows: data.products.map(p => ({
         key: p.id,
-        cells: [p.name, fullName(findUser(p.sellerId)), formatCurrency(p.startingPrice),
+        cells: [p.name, fullName(p.seller), formatCurrency(p.startingPrice),
           <button className="btn btn--danger btn--small" onClick={() => setPending({ type: 'delete', id: p.id, text: `¿Eliminar "${p.name}"? Solo se pueden eliminar productos sin una subasta activa.` })}>Eliminar</button>]
       }))
     },
     auctions: {
-      columns: ['Producto', 'Estado', 'Puja actual', 'Pujas', 'Acción'],
-      rows: data.auctions.filter(a => findProduct(a.productId)).map(a => ({
-        key: a.id,
-        cells: [findProduct(a.productId).name, <StatusBadge auction={a} />, formatCurrency(a.currentPrice), data.bids.filter(b => b.auctionId === a.id).length,
-          a.status === 'active'
-            ? <button className="btn btn--danger btn--small" onClick={() => setPending({ type: 'close', id: a.id, text: '¿Cerrar esta subasta ahora? No se puede deshacer.' })}>Cerrar subasta</button>
-            : '—']
-      }))
+      columns: ['Producto', 'Vendedor', 'Estado', 'Puja actual', 'Pujas', 'Ganador', 'Acción'],
+      rows: summary.map(s => {
+        const auction = data.auctions.find(a => a.id === s.auctionId);
+        return {
+          key: s.auctionId,
+          cells: [
+            s.productDeleted ? <span>{s.productName} <small className="text-muted">(eliminado)</small></span> : s.productName,
+            s.sellerName,
+            auction ? <StatusBadge auction={auction} /> : s.status,
+            formatCurrency(Number(s.currentPrice)), s.bidCount, s.winnerName || '—',
+            s.status === 'active'
+              ? <button className="btn btn--danger btn--small" onClick={() => setPending({ type: 'close', id: s.auctionId, text: '¿Cerrar esta subasta ahora? No se puede deshacer.' })}>Cerrar subasta</button>
+              : '—']
+        };
+      })
     }
   };
 
@@ -147,7 +186,7 @@ export default function AdminPanel() {
           ))}
         </div>
         {tab === 'audit'
-          ? <AuditLog />
+          ? <AuditLog users={data.users} />
           : <DataTable columns={tables[tab].columns} rows={tables[tab].rows} />}
       </div>
       <ConfirmModal open={!!pending} title="Confirmar acción" message={pending?.text} onConfirm={runAction} onCancel={() => setPending(null)} />

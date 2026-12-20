@@ -60,7 +60,7 @@ export default function Dashboard() {
               return (
                 <div key={s.productId} className="card" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                   <div style={{ width: 72, height: 72, flexShrink: 0, borderRadius: 12, overflow: 'hidden' }}>
-                    <ProductImage category={product.category} style={{ height: 72 }} />
+                    <ProductImage category={product.category} imageUrl={product.imageUrl} alt={product.name} style={{ height: 72 }} />
                   </div>
                   <div style={{ flex: 1 }}><h3>{product.name}</h3><small className="text-muted">{s.reason}</small></div>
                   <Link to={`/auctions/${auction.id}`} className="btn btn--outline btn--small">Ver</Link>

@@ -19,4 +19,6 @@ public interface AuctionRepository extends JpaRepository<Auction, Integer> {
     List<Auction> findByStatusAndEndDateBefore(String status, LocalDateTime date);
 
     boolean existsByProductIdAndStatus(Integer productId, String status);
+
+    long countByStatus(String status);
 }

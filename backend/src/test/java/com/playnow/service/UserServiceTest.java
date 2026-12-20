@@ -41,7 +41,8 @@ class UserServiceTest {
     void setUp() {
         userRepository = mock(UserRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
-        service = new UserService(userRepository, mock(AiSuggestionRepository.class), passwordEncoder);
+        service = new UserService(userRepository, mock(AiSuggestionRepository.class), passwordEncoder,
+                mock(AuditTrail.class));
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -120,8 +121,8 @@ class UserServiceTest {
         User user = TestData.user(3, Role.CLIENT);
         when(userRepository.findById(3)).thenReturn(Optional.of(user));
 
-        assertTrue(service.toggleBlocked(3).isBlocked());
-        assertFalse(service.toggleBlocked(3).isBlocked());
+        assertTrue(service.toggleBlocked(3, 1).isBlocked());
+        assertFalse(service.toggleBlocked(3, 1).isBlocked());
     }
 
     @Test
@@ -129,7 +130,7 @@ class UserServiceTest {
     void toggleBlockedAdmin() {
         when(userRepository.findById(1)).thenReturn(Optional.of(TestData.user(1, Role.ADMIN)));
 
-        assertThrows(BusinessRuleException.class, () -> service.toggleBlocked(1));
+        assertThrows(BusinessRuleException.class, () -> service.toggleBlocked(1, 1));
     }
 
     @Test

@@ -15,7 +15,7 @@ export default function AuctionCard({ auction }) {
   return (
     <article className="card auction-card">
       <div style={{ position: 'relative' }}>
-        <ProductImage category={product.category} />
+        <ProductImage category={product.category} imageUrl={product.imageUrl} alt={product.name} />
         <span className="badge-floating"><StatusBadge auction={auction} /></span>
       </div>
       <div className="auction-card__body">

@@ -4,7 +4,7 @@
 # =============================================================
 
 # ---------- Stage 1: build the front-end (React + Vite) ----------
-FROM node:20-alpine AS frontend
+FROM node:22-alpine AS frontend
 WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
@@ -25,6 +25,9 @@ RUN mvn -B package
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 ENV TZ=America/Bogota
-COPY --from=backend /backend/target/playnow-backend.jar app.jar
+# The application runs with a user without administrator permissions
+RUN groupadd --system playnow && useradd --system --gid playnow --no-create-home playnow
+COPY --from=backend --chown=playnow:playnow /backend/target/playnow-backend.jar app.jar
+USER playnow
 EXPOSE 8082
 ENTRYPOINT ["java", "-Xmx300m", "-Duser.timezone=America/Bogota", "-jar", "app.jar"]

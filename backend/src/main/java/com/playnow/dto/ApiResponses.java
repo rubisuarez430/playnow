@@ -9,6 +9,7 @@ import com.playnow.model.Product;
 import com.playnow.model.User;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -38,7 +39,20 @@ public final class ApiResponses {
         }
     }
 
-    public record LoginResponse(boolean success, String message, UserResponse user) {
+    /** Successful login: the token must be sent in the header "Authorization: Bearer ...". */
+    public record LoginResponse(boolean success, String message, String token, Instant expiresAt,
+                                UserResponse user) {
+    }
+
+    /** Public figures shown on the home page. */
+    public record StatsResponse(long activeAuctions, long users, long bids) {
+    }
+
+    /** One row of the view v_auction_summary. */
+    public record AuctionSummaryResponse(Integer auctionId, Integer productId, String productName, String sellerName,
+                                         String status, LocalDateTime startDate, LocalDateTime endDate,
+                                         BigDecimal currentPrice, long bidCount, BigDecimal highestBid,
+                                         String winnerName, boolean productDeleted) {
     }
 
     public record ProductResponse(Integer productId, String name, String description, BigDecimal startingPrice,
@@ -83,10 +97,11 @@ public final class ApiResponses {
 
     public record AuditLogResponse(Long auditId, String tableName, String operation, Integer recordId,
                                    Map<String, Object> oldData, Map<String, Object> newData, String dbUser,
-                                   LocalDateTime changedAt) {
+                                   LocalDateTime changedAt, Integer appUserId, String source) {
         public static AuditLogResponse from(AuditLog a) {
             return new AuditLogResponse(a.getId(), a.getTableName(), a.getOperation(), a.getRecordId(),
-                    a.getOldData(), a.getNewData(), a.getDbUser(), a.getChangedAt());
+                    a.getOldData(), a.getNewData(), a.getDbUser(), a.getChangedAt(), a.getAppUserId(),
+                    a.getSource());
         }
     }
 

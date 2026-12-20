@@ -1,4 +1,7 @@
 import { useState } from 'react';
+
+/** Cards shown at first and added with each "Ver más" */
+const PAGE_SIZE = 9;
 import { useData } from '../context/DataContext';
 import { CATEGORY_NAMES } from '../data/categories';
 import AuctionCard from '../components/AuctionCard';
@@ -9,6 +12,10 @@ export default function AuctionList() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('active');
+  const [visible, setVisible] = useState(PAGE_SIZE);
+
+  /** Every change of filter starts again from the first page */
+  const changeFilter = setter => event => { setter(event.target.value); setVisible(PAGE_SIZE); };
 
   const list = data.auctions.filter(a => {
     const product = data.products.find(p => p.id === a.productId);
@@ -22,12 +29,12 @@ export default function AuctionList() {
     <>
       <div className="page-header"><h1>Subastas</h1><p>Encuentra productos y puja antes de que termine el tiempo.</p></div>
       <div className="filters">
-        <input type="search" placeholder="Buscar por nombre..." aria-label="Buscar subasta" value={search} onChange={e => setSearch(e.target.value)} />
-        <select aria-label="Filtrar por categoría" value={category} onChange={e => setCategory(e.target.value)}>
+        <input type="search" placeholder="Buscar por nombre..." aria-label="Buscar subasta" value={search} onChange={changeFilter(setSearch)} />
+        <select aria-label="Filtrar por categoría" value={category} onChange={changeFilter(setCategory)}>
           <option value="">Todas las categorías</option>
           {Object.entries(CATEGORY_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </select>
-        <select aria-label="Filtrar por estado" value={status} onChange={e => setStatus(e.target.value)}>
+        <select aria-label="Filtrar por estado" value={status} onChange={changeFilter(setStatus)}>
           <option value="active">Activas</option>
           <option value="finished">Finalizadas</option>
           <option value="">Todas</option>
@@ -35,9 +42,16 @@ export default function AuctionList() {
       </div>
       <div className="grid grid--3">
         {list.length > 0
-          ? list.map(a => <AuctionCard key={a.id} auction={a} />)
+          ? list.slice(0, visible).map(a => <AuctionCard key={a.id} auction={a} />)
           : <div className="card empty" style={{ gridColumn: '1/-1' }}><p>No se encontraron subastas con esos filtros.</p></div>}
       </div>
+      {list.length > visible && (
+        <div className="load-more">
+          <button className="btn btn--outline" onClick={() => setVisible(visible + PAGE_SIZE)}>
+            Ver más ({list.length - visible} restantes)
+          </button>
+        </div>
+      )}
     </>
   );
 }

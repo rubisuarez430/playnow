@@ -48,5 +48,8 @@ public class FrontendConfig implements WebMvcConfigurer {
         registry.addRedirectViewController("/", "/app/");
         registry.addRedirectViewController("/app", "/app/");
         registry.addViewController("/app/").setViewName("forward:/app/index.html");
+        // Interactive API documentation (Swagger UI)
+        registry.addRedirectViewController("/docs", "/docs/");
+        registry.addViewController("/docs/").setViewName("forward:/docs/index.html");
     }
 }
