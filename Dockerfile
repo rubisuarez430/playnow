@@ -22,7 +22,7 @@ COPY --from=frontend /frontend/dist ./src/main/resources/static/app
 RUN mvn -B package
 
 # ---------- Stage 3: lightweight runtime image ----------
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 ENV TZ=America/Bogota
 # The application runs with a user without administrator permissions
